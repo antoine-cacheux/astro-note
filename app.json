@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Mes Notes",
+    "name": "Astro Note",
     "slug": "notes-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,17 +8,17 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.local.mesnotes"
+      "bundleIdentifier": "com.astronote.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1E1D52",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.local.mesnotes"
+      "package": "com.astronote.app"
     },
     "plugins": [
       "expo-router",
@@ -27,11 +27,32 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Mes Notes a besoin d'accéder à vos photos pour les ajouter à vos notes.",
-          "cameraPermission": "Mes Notes a besoin de l'appareil photo pour ajouter des photos à vos notes."
+          "photosPermission": "Astro Note a besoin d'accéder à vos photos pour les ajouter à vos notes.",
+          "cameraPermission": "Astro Note a besoin de l'appareil photo pour ajouter des photos à vos notes."
         }
-      ]
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Note",
+              "label": "Note Astro Note",
+              "description": "Affiche une note : faites défiler et cochez les cases sans ouvrir l'app.",
+              "minWidth": "180dp",
+              "minHeight": "180dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 3,
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable",
+              "updatePeriodMillis": 0
+            }
+          ]
+        }
+      ],
+      "./plugins/withReleaseSigning",
+      "./plugins/withShortObjectPaths"
     ],
-    "scheme": "mesnotes"
+    "scheme": "astronote"
   }
 }

@@ -321,3 +321,62 @@ describe('export → import « fusionner »', () => {
     expect((await other.repos.notes.getById(phone.courses.id))!.folderId).toBe(phone.maison.id);
   });
 });
+
+describe('sauvegardes trafiquées et cas limites (revue)', () => {
+  const note = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    title: 'N',
+    body: '<p>x</p>',
+    folder_id: null,
+    created_at: 1,
+    updated_at: 1,
+    ...extra,
+  });
+
+  it('ignore les chemins d’image qui sortent du dossier images/', async () => {
+    const evil = 'images/../SQLite/notes.db';
+    const evilBg = '../securite/avant-dernier-import.zip';
+    const zip = packArchive(
+      {
+        folders: [],
+        tags: [],
+        notes: [note('n1', { bg_image: evilBg })],
+        noteTags: [],
+        images: [{ id: 'i1', note_id: 'n1', file_path: evil, width: null, height: null, position: 0, created_at: 1 }],
+      } as never,
+      new Map([
+        [evil, new Uint8Array([6, 6, 6])],
+        [evilBg, new Uint8Array([6])],
+      ]),
+      0,
+    );
+    for (const mode of ['replace', 'merge'] as const) {
+      const fresh = await setup(`evil-${mode}`);
+      const files = memoryFiles();
+      await importArchive(fresh.db, files, zip, mode, fresh.deps);
+      expect([...files.store.keys()]).toEqual([]);
+      const restored = (await fresh.repos.notes.getById('n1'))!;
+      expect(restored.bgImage).toBeNull();
+      expect(restored.images).toEqual([]);
+    }
+  });
+
+  it('une sauvegarde vide peut être restaurée si on l’autorise (annulation d’un remplacement)', async () => {
+    const empty = packArchive({ folders: [], tags: [], notes: [], noteTags: [], images: [] }, new Map(), 0);
+    const phone = await seedPhone();
+    await expect(importArchive(phone.db, phone.files, empty, 'replace', phone.deps)).rejects.toThrow(BackupError);
+    await importArchive(phone.db, phone.files, empty, 'replace', phone.deps, { allowEmpty: true });
+    expect(await phone.repos.notes.list()).toEqual([]);
+  });
+
+  it('en fusion répétée, les images déjà présentes ne sont pas recomptées', async () => {
+    const phone = await seedPhone();
+    const { archive } = await exportArchive(phone.db, phone.files, 1);
+    const other = await setup('other');
+    await importArchive(other.db, memoryFiles(), archive, 'merge', other.deps);
+    // Notes supprimées mais lignes d'images encore là : rien ne doit être compté deux fois.
+    await other.db.exec('PRAGMA foreign_keys = OFF; DELETE FROM notes; PRAGMA foreign_keys = ON;');
+    const again = await importArchive(other.db, memoryFiles(), archive, 'merge', other.deps);
+    expect(again.imagesAdded).toBe(0);
+  });
+});

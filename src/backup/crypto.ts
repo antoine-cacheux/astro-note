@@ -108,7 +108,7 @@ export async function decryptBackup(
   options: { onProgress?: (p: number) => void } = {},
 ): Promise<Uint8Array> {
   if (!isEncryptedBackup(file)) {
-    throw new BackupError('not-a-backup', "Ce fichier n'est pas une sauvegarde Mes Notes.");
+    throw new BackupError('not-a-backup', "Ce fichier n'est pas une sauvegarde Astro Note.");
   }
   const version = file[8];
   const kdfType = file[9];

@@ -124,3 +124,9 @@ describe('migration v2 → v3', () => {
     expect((await repos.notes.list({ search: 'texte' })).map((n) => n.id)).toEqual(['n1']);
   });
 });
+
+describe('entités HTML hors limites', () => {
+  it('ne plante pas sur une entité numérique invalide', () => {
+    expect(htmlToPlainText('<p>a &#99999999; b &#x110000; c &#65;</p>')).toBe('a &#99999999; b &#x110000; c A');
+  });
+});

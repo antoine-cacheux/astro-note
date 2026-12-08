@@ -14,7 +14,11 @@ export function createSettingsRepo(db: Db) {
     );
   }
 
-  return { get, set };
+  async function remove(key: string): Promise<void> {
+    await db.run('DELETE FROM settings WHERE key = ?', [key]);
+  }
+
+  return { get, set, remove };
 }
 
 export const SETTING_LAST_BACKUP = 'lastBackupAt';

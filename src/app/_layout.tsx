@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { useEffect } from 'react';
+import { AppState, View } from 'react-native';
 import { ThemeBackdrop } from '../components/ThemeBackdrop';
 import { RepoProvider } from '../data/RepoProvider';
 import { ThemeProvider, useTheme } from '../ui/ThemeProvider';
+import { refreshNoteWidgets } from '../widget/refresh';
 
 export default function RootLayout() {
   return (
@@ -18,6 +20,18 @@ export default function RootLayout() {
 /** Navigation principale, aux couleurs du thème, avec son décor en fond. */
 function ThemedStack() {
   const t = useTheme();
+
+  // Widgets de l'écran d'accueil : redessinés en quittant l'app (notes
+  // modifiées ou supprimées, import, changement de thème…).
+  useEffect(() => {
+    refreshNoteWidgets();
+  }, [t.id]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') refreshNoteWidgets(1500);
+    });
+    return () => sub.remove();
+  }, []);
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
       <StatusBar style={t.dark ? 'light' : 'dark'} />

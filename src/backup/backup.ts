@@ -12,6 +12,13 @@ import {
   BackupError,
 } from './archive';
 
+/** Chemin d'image accepté depuis une sauvegarde : un fichier directement dans images/. */
+const SAFE_IMAGE_PATH = /^images\/[A-Za-z0-9_-]+\.[A-Za-z0-9]{1,5}$/;
+
+export function isSafeImagePath(path: string): boolean {
+  return SAFE_IMAGE_PATH.test(path);
+}
+
 /** Accès aux fichiers images (chemins relatifs « images/… »). */
 export interface ImageFiles {
   read(path: string): Promise<Uint8Array | null>;
@@ -84,7 +91,8 @@ function upgradeNote(note: BackupNote, images: BackupImage[], archiveFiles: Map<
     .filter((i) => i.note_id === note.id && !inBody.includes(i.file_path))
     .sort((a, b) => a.position - b.position)
     .map((i) => i.file_path);
-  const bgImage = note.bg_image && archiveFiles.has(note.bg_image) ? note.bg_image : null;
+  const bgImage =
+    note.bg_image && isSafeImagePath(note.bg_image) && archiveFiles.has(note.bg_image) ? note.bg_image : null;
   return { ...note, body: imagesToHtml(missing) + (note.body ?? ''), bg_image: bgImage };
 }
 
@@ -131,6 +139,7 @@ export async function importArchive(
   archive: Uint8Array,
   mode: ImportMode,
   deps: Deps,
+  options: { allowEmpty?: boolean } = {},
 ): Promise<ImportSummary> {
   const { data, files: archiveFiles } = unpackArchive(archive);
   const summary: ImportSummary = {
@@ -141,14 +150,16 @@ export async function importArchive(
     tagsAdded: 0,
     imagesAdded: 0,
   };
-  // Seules les images dont le fichier est présent dans l'archive sont importées.
-  const images = data.images.filter((i) => archiveFiles.has(i.file_path));
+  // Seules les images dont le fichier est présent dans l'archive, et dont le
+  // chemin reste dans le dossier images/, sont importées (une sauvegarde
+  // trafiquée ne peut pas écrire ailleurs, ex. « images/../SQLite/notes.db »).
+  const images = data.images.filter((i) => isSafeImagePath(i.file_path) && archiveFiles.has(i.file_path));
   data.notes = data.notes.map((n) => upgradeNote(n, images, archiveFiles));
   const bgPaths = new Set(data.notes.map((n) => n.bg_image).filter((p): p is string => !!p));
 
   if (mode === 'replace') {
     // Garde-fou : une sauvegarde sans note n'efface jamais des notes existantes.
-    if (data.notes.length === 0) {
+    if (data.notes.length === 0 && !options.allowEmpty) {
       const existing = await db.get<{ n: number }>('SELECT count(*) AS n FROM notes');
       if ((existing?.n ?? 0) > 0) {
         throw new BackupError(
@@ -275,8 +286,10 @@ export async function importArchive(
     for (const image of plannedImages) {
       // Même image déjà présente (ex. import répété) : on garde la ligne existante.
       const known = await db.get('SELECT 1 FROM note_images WHERE id = ?', [image.id]);
-      if (!known) await insertImage(db, image);
-      summary.imagesAdded++;
+      if (!known) {
+        await insertImage(db, image);
+        summary.imagesAdded++;
+      }
     }
   });
   return summary;

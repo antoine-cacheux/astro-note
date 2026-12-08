@@ -34,6 +34,7 @@ import { ImageViewer } from '../../components/ImageViewer';
 import { NameDialog } from '../../components/NameDialog';
 import { deps, useRepos } from '../../data/RepoProvider';
 import { enqueueWrite } from '../../data/writeQueue';
+import { refreshNoteWidgets } from '../../widget/refresh';
 import { formatNoteDate } from '../../domain/format';
 import type { Folder, Tag } from '../../domain/models';
 import { extractImagePaths, htmlToPlainText } from '../../domain/richText';
@@ -191,6 +192,8 @@ function NoteEditor({ initial }: { initial: Initial }) {
   const draft = useRef({ title: initial.title, body: initial.body, dirty: false });
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deleted = useRef(false);
+  /** Date de modification connue (pour repérer un changement fait depuis le widget). */
+  const knownUpdatedAt = useRef<number | null>(null);
 
   // --- Éditeur riche ---------------------------------------------------------
 
@@ -232,6 +235,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
     if (!noteId.current) return;
     const note = await repos.notes.getById(noteId.current);
     if (note) {
+      knownUpdatedAt.current = note.updatedAt;
       setMeta({
         folderId: note.folderId,
         tags: note.tags,
@@ -255,9 +259,37 @@ function NoteEditor({ initial }: { initial: Initial }) {
       if (!noteId.current && empty) return; // rien à créer
       const id = await ensureNote();
       const saved = await repos.notes.update(id, { title: t, body: b });
+      knownUpdatedAt.current = saved.updatedAt;
       setMeta((m) => ({ ...m, updatedAt: saved.updatedAt }));
+      refreshNoteWidgets();
     });
   }, [ensureNote, repos]);
+
+  /**
+   * Au retour dans l'app : si la note a été modifiée ailleurs (case cochée
+   * depuis le widget) et qu'aucune frappe n'est en attente, on recharge le texte
+   * au lieu de l'écraser à la prochaine sauvegarde.
+   */
+  const reloadIfChanged = useCallback(async () => {
+    const id = noteId.current;
+    if (!id || draft.current.dirty || deleted.current) return;
+    const note = await repos.notes.getById(id);
+    if (!note || knownUpdatedAt.current === null || note.updatedAt <= knownUpdatedAt.current) return;
+    if (draft.current.dirty) return; // frappe pendant la lecture
+    knownUpdatedAt.current = note.updatedAt;
+    draft.current.body = note.body;
+    baselineReceived.current = false; // le contenu rechargé devient la référence
+    editor.setContent(note.body);
+    setMeta((m) => ({ ...m, updatedAt: note.updatedAt }));
+  }, [editor, repos]);
+  const reloadIfChangedRef = useRef(() => {
+    reloadIfChanged().catch((e) => console.error('Rechargement de la note', e));
+  });
+  useEffect(() => {
+    reloadIfChangedRef.current = () => {
+      reloadIfChanged().catch((e) => console.error('Rechargement de la note', e));
+    };
+  }, [reloadIfChanged]);
 
   const flushRef = useRef(flush);
   useEffect(() => {
@@ -297,6 +329,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') flushRef.current();
+      else reloadIfChangedRef.current();
     });
     return () => {
       sub.remove();

@@ -1,9 +1,9 @@
-# Mes Notes
+# Astro Note
 
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.2)
+## Fonctionnalités (V1.3)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
@@ -27,6 +27,11 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
 - **Fond de note** (icône palette) : une couleur parmi 10 teintes douces et/ou une photo
   personnelle, atténuée pour garder le texte lisible. Le fond apparaît aussi sur la carte
   de la note dans les listes.
+- **Widget Android** « Note » (écran d'accueil) : affiche une note choisie, défile à
+  l'intérieur, et **coche / décoche les cases** sans ouvrir l'app. Toucher le titre ou un
+  texte ouvre la note. Pour changer de note : appui long sur le widget → « Reconfigurer ».
+  Plusieurs widgets peuvent afficher des notes différentes. Le widget suit le thème de
+  l'app et la couleur de fond de la note.
 - Classer les notes dans des **dossiers** (un niveau) et leur ajouter des **étiquettes**.
 - **Recherche** par mots-clés dans le titre et le texte : insensible à la casse et aux accents (« ete » trouve « Été »), tous les mots doivent être présents.
 - Dossiers et étiquettes : créer, renommer, supprimer (dossiers dans l'onglet Dossiers,
@@ -88,17 +93,37 @@ npx expo start --localhost
 adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:8081"
 ```
 
-### Générer un APK autonome (sans Expo Go)
+> Expo Go ne contient pas le module natif du widget : l'app y fonctionne, mais sans widget.
+> Les notes d'Expo Go sont **séparées** de celles de l'APK : pour les transférer, exporter
+> une sauvegarde depuis Expo Go puis l'importer dans l'APK.
 
-Nécessite le JDK 17 et le SDK Android (via Android Studio) :
+### Générer l'APK (application installée)
+
+Prérequis (installés une fois) : JDK 17 et SDK Android (platform `android-37.0`,
+build-tools 37.0.0, NDK 27.1.12297006, CMake 3.22.1), avec `JAVA_HOME` et `ANDROID_HOME`.
 
 ```bash
-npx expo run:android --variant release
+npx expo prebuild --platform android      # régénère android/ depuis app.json (ne pas l'éditer)
+cd android && ./gradlew assembleRelease     # → android/app/build/outputs/apk/release/app-release.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-L'APK final **n'a pas la permission Internet** et désactive la sauvegarde Google (voir
-`app.config.js`). Pour un build de *développement* relié à Metro, lancer avec
-`NOTES_ALLOW_NETWORK=1`.
+- **Signature** : le plugin `plugins/withReleaseSigning.js` signe l'APK avec la clé lue dans
+  `~/.gradle/gradle.properties` (`ASTRONOTE_STORE_FILE`, `ASTRONOTE_STORE_PASSWORD`,
+  `ASTRONOTE_KEY_ALIAS`, `ASTRONOTE_KEY_PASSWORD`). La clé n'est **pas** dans le dépôt.
+  **Sauvegardez-la** : toute mise à jour doit être signée avec la même clé ; sans elle, il
+  faut désinstaller l'app (et perdre ses notes) pour installer une nouvelle version.
+  Sans ces propriétés, l'APK est signé avec la clé de débogage (tests uniquement).
+- L'APK **n'a pas la permission Internet** et désactive la sauvegarde Google (voir
+  `app.config.js`). Pour un build de *développement* relié à Metro
+  (`npx expo run:android`), lancer avec `NOTES_ALLOW_NETWORK=1`.
+- Identifiant Android : `com.astronote.app` ; liens internes `astronote://note/<id>`.
+
+## Icône
+
+L'icône (une note entourée d'un anneau doré, sur un ciel étoilé) est dessinée par
+`scripts/generate-icons.mjs`, sans dépendance : `node scripts/generate-icons.mjs`
+régénère `assets/icon.png`, les trois calques de l'icône adaptative Android et le favicon.
 
 ## Tests et qualité
 
@@ -134,11 +159,15 @@ src/
 ├─ db/                   interface Db, adaptateur expo-sqlite, migrations
 ├─ repositories/         logique métier : notes, folders, tags, images, settings
 ├─ backup/               archive zip, chiffrement, export / import (testés)
-├─ domain/               modèles, normalisation du texte, formats
+├─ domain/               modèles, normalisation du texte, formats, contenu du widget
+├─ widget/               widget Android : rendu, touchers, écran de choix, mises à jour
 ├─ services/             fichiers images, sauvegarde côté téléphone (partage, sélection)
 ├─ data/                 contexte React des dépôts, file d'écriture
 ├─ components/ hooks/ ui/
 tests/                   tests Jest + adaptateur node:sqlite
+index.ts                 point d'entrée : enregistre le widget puis lance Expo Router
+plugins/                 plugin de configuration (signature de l'APK)
+scripts/                 génération des icônes
 ```
 
 La logique métier ne dépend que d'une petite interface `Db` : le même code tourne sur
@@ -153,7 +182,7 @@ La logique métier ne dépend que d'une petite interface `Db` : le même code to
 | `tags`        | `id`, `name` (unique, sans casse) |
 | `note_tags`   | `note_id` → notes (CASCADE), `tag_id` → tags (CASCADE) |
 | `note_images` | `id`, `note_id` → notes (CASCADE), `file_path` (relatif), `width`, `height`, `position` — index des images du texte, recalculé à chaque enregistrement (vignette, nettoyage des fichiers) |
-| `settings`    | `key`, `value` (ex. date du dernier export) |
+| `settings`    | `key`, `value` (ex. date du dernier export, thème, `widget:<id>` → note affichée) |
 
 Version du schéma dans `PRAGMA user_version` ; nouvelles migrations à ajouter à la fin de
 `src/db/migrations.ts`.
@@ -165,6 +194,9 @@ Version du schéma dans `PRAGMA user_version` ; nouvelles migrations à ajouter 
   pas par glisser-déposer.
 - Un fichier d'image retiré d'une note reste sur le téléphone jusqu'au prochain démarrage
   de l'app (nettoyage automatique), pour que « Annuler » puisse le remettre.
+- Widget : le texte y est affiché sans mise en forme fine (gras, couleurs, souligné) ; les
+  images y sont signalées par « Image ». Une case cochée y apparaît grisée (pas barrée).
+  Après une modification dans l'app, le widget se met à jour en quittant l'app.
 - La sauvegarde n'est **pas automatique** : il faut penser à exporter régulièrement
   (Réglages signale un export de plus de 14 jours). Android ne dit pas à l'app si le
   fichier a bien été enregistré dans Drive : « Dernier export » indique la création du fichier.

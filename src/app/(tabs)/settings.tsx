@@ -14,7 +14,8 @@ import { formatDaysAgo } from '../../domain/format';
 import { SETTING_LAST_BACKUP } from '../../repositories/settings';
 import {
   applyBackup,
-  exportAndShare,
+  createBackupFile,
+  shareBackup,
   openBackup,
   pickBackupFile,
   safetyCopyDate,
@@ -74,10 +75,11 @@ export default function SettingsScreen() {
   async function runExport(pw: string) {
     setPassword(null);
     try {
-      const result = await enqueueWrite(() => exportAndShare(db, pw, setStep));
+      const result = await enqueueWrite(() => createBackupFile(db, pw, setStep));
       await enqueueWrite(() => repos.settings.set(SETTING_LAST_BACKUP, String(Date.now())));
+      setStep(null); // le menu de partage d'Android prend le relais
+      await shareBackup(result.uri);
       await load();
-      setStep(null);
       if (result.missingImages > 0) {
         Alert.alert(
           'Sauvegarde créée',
@@ -241,6 +243,7 @@ export default function SettingsScreen() {
             La sauvegarde regroupe toutes vos notes, dossiers, étiquettes et images dans un seul
             fichier chiffré par mot de passe. Enregistrez-la sur Google Drive, dans « Fichiers » ou
             ailleurs depuis le menu de partage : l’application n’envoie elle-même rien sur Internet.
+            Android ne lui dit pas si le fichier a bien été enregistré : vérifiez-le dans Drive.
           </Text>
         </Section>
 
@@ -255,7 +258,7 @@ export default function SettingsScreen() {
           </Text>
         </Section>
 
-        <Text style={styles.version}>Mes Notes {Constants.expoConfig?.version ?? ''}</Text>
+        <Text style={styles.version}>Astro Note {Constants.expoConfig?.version ?? ''}</Text>
       </ScrollView>
 
       <PasswordDialog

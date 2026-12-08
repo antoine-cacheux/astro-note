@@ -7,6 +7,10 @@
  * - permission INTERNET retirée du manifeste : l'app installée ne PEUT pas
  *   communiquer avec un serveur.
  *
+ * Permissions retirées aussi : micro (RECORD_AUDIO, ajouté par le sélecteur d'images
+ * pour la vidéo, inutile ici) et affichage par-dessus les autres apps
+ * (SYSTEM_ALERT_WINDOW, ajouté pour les outils de développement).
+ *
  * Un build de développement (`npx expo run:android`) a besoin du réseau pour
  * joindre Metro : lancer alors avec NOTES_ALLOW_NETWORK=1.
  * (Expo Go n'est pas concerné : il utilise ses propres permissions.)
@@ -18,7 +22,10 @@ module.exports = ({ config }) => {
     android: {
       ...config.android,
       allowBackup: false,
-      blockedPermissions: allowNetwork ? [] : ['android.permission.INTERNET'],
+      blockedPermissions: [
+        'android.permission.RECORD_AUDIO',
+        ...(allowNetwork ? [] : ['android.permission.INTERNET', 'android.permission.SYSTEM_ALERT_WINDOW']),
+      ],
     },
   };
 };

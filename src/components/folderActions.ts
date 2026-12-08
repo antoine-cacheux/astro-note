@@ -6,7 +6,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 /** Menu « Renommer / Supprimer » d'un dossier. */
 export function openFolderMenu(
   folder: Folder,
-  actions: { onRename: () => void; onDelete: () => void },
+  actions: { onRename: () => void; onDelete: () => void | Promise<void> },
 ) {
   Alert.alert(folder.name, undefined, [
     { text: 'Annuler', style: 'cancel' },
@@ -15,7 +15,14 @@ export function openFolderMenu(
   ]);
 }
 
-export function confirmDeleteFolder(folder: Folder, onConfirm: () => void) {
+export function confirmDeleteFolder(folder: Folder, onConfirm: () => void | Promise<void>) {
+  const run = () =>
+    Promise.resolve()
+      .then(onConfirm)
+      .catch((e) => {
+        console.error('Suppression du dossier', e);
+        Alert.alert('Erreur', "Le dossier n'a pas pu être supprimé.");
+      });
   Alert.alert(
     `Supprimer « ${folder.name} » ?`,
     folder.noteCount > 0
@@ -23,7 +30,7 @@ export function confirmDeleteFolder(folder: Folder, onConfirm: () => void) {
       : 'Ce dossier est vide.',
     [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: onConfirm },
+      { text: 'Supprimer', style: 'destructive', onPress: run },
     ],
   );
 }

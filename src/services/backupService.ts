@@ -59,7 +59,7 @@ function exportsDir(): Directory {
 
 function fileName(now: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `mes-notes-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}.mesnotes`;
+  return `astro-note-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}.mesnotes`;
 }
 
 /**
@@ -67,11 +67,16 @@ function fileName(now: Date): string {
  * partage Android / iOS (Google Drive, Fichiers, e-mail…). L'app elle-même
  * n'envoie rien : c'est l'app choisie par l'utilisateur qui reçoit le fichier.
  */
-export async function exportAndShare(
+/**
+ * Crée le fichier de sauvegarde chiffré. Le partage se fait ensuite avec
+ * shareBackup, en dehors de la file d'écriture : tant que le menu de partage
+ * est ouvert, les notes doivent pouvoir continuer à s'enregistrer.
+ */
+export async function createBackupFile(
   db: Db,
   password: string,
   onStep: (step: Step) => void,
-): Promise<{ noteCount: number; missingImages: number }> {
+): Promise<{ uri: string; noteCount: number; missingImages: number }> {
   onStep({ label: 'Préparation des notes et des images…' });
   const { archive, missingImages, noteCount } = await exportArchive(db, appImageFiles, Date.now());
 
@@ -84,12 +89,15 @@ export async function exportAndShare(
   file.create();
   await file.write(encrypted);
 
-  onStep(null); // le menu de partage d'Android prend le relais
-  await Sharing.shareAsync(file.uri, {
+  return { uri: file.uri, noteCount, missingImages };
+}
+
+/** Ouvre le menu de partage d'Android (Drive, Fichiers…) pour le fichier créé. */
+export async function shareBackup(uri: string): Promise<void> {
+  await Sharing.shareAsync(uri, {
     mimeType: 'application/octet-stream',
     dialogTitle: 'Enregistrer la sauvegarde',
   });
-  return { noteCount, missingImages };
 }
 
 /**
@@ -104,7 +112,7 @@ export async function pickBackupFile(): Promise<Uint8Array | null> {
   if (result.canceled || result.assets.length === 0) return null;
   const bytes = await new File(result.assets[0].uri).bytes();
   if (!isEncryptedBackup(bytes)) {
-    throw new BackupError('not-a-backup', "Ce fichier n'est pas une sauvegarde Mes Notes.");
+    throw new BackupError('not-a-backup', "Ce fichier n'est pas une sauvegarde Astro Note.");
   }
   return bytes;
 }
@@ -133,10 +141,13 @@ export function safetyCopyDate(): number | null {
   return file.exists ? (file.modificationTime ?? null) : null;
 }
 
-async function replaceFrom(db: Db, deps: Deps, archive: Uint8Array) {
-  const summary = await importArchive(db, appImageFiles, archive, 'replace', deps);
-  const rows = await db.all<{ file_path: string }>('SELECT file_path FROM note_images');
-  deleteOrphanImages(rows.map((r) => r.file_path));
+async function replaceFrom(db: Db, deps: Deps, archive: Uint8Array, allowEmpty = false) {
+  const summary = await importArchive(db, appImageFiles, archive, 'replace', deps, { allowEmpty });
+  // Fichiers à garder : images du texte ET photos de fond.
+  const rows = await db.all<{ path: string }>(
+    'SELECT file_path AS path FROM note_images UNION SELECT bg_image AS path FROM notes WHERE bg_image IS NOT NULL',
+  );
+  deleteOrphanImages(rows.map((r) => r.path));
   return summary;
 }
 
@@ -168,7 +179,9 @@ export async function applyBackup(
 export async function undoLastReplace(db: Db, deps: Deps, onStep: (step: Step) => void) {
   onStep({ label: 'Retour à l’état précédent…' });
   const archive = await safetyFile().bytes();
-  const summary = await replaceFrom(db, deps, archive);
+  // La copie de secours peut ne contenir aucune note (téléphone vide avant le
+  // remplacement) : y revenir est alors voulu.
+  const summary = await replaceFrom(db, deps, archive, true);
   safetyFile().delete();
   return summary;
 }

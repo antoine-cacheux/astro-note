@@ -133,7 +133,7 @@ export function unpackArchive(zip: Uint8Array): {
   }
 
   if (manifest?.format !== BACKUP_FORMAT) {
-    throw new BackupError('not-a-backup', "Ce fichier n'est pas une sauvegarde Mes Notes.");
+    throw new BackupError('not-a-backup', "Ce fichier n'est pas une sauvegarde Astro Note.");
   }
   if (manifest.version > BACKUP_VERSION) {
     throw new BackupError(
