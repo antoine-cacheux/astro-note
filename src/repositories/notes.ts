@@ -1,6 +1,6 @@
 import type { Db, Deps, SqlValue } from '../db/types';
 import type { Note, NoteImage, NoteQuery, NoteSummary } from '../domain/models';
-import { htmlToPlainText } from '../domain/richText';
+import { extractImagePaths, htmlToPlainText } from '../domain/richText';
 import { escapeLike, normalizeForSearch } from '../domain/text';
 
 const EXCERPT_LENGTH = 140;
@@ -12,6 +12,8 @@ interface NoteRow {
   folder_id: string | null;
   created_at: number;
   updated_at: number;
+  bg_color: string | null;
+  bg_image: string | null;
 }
 
 interface SummaryRow {
@@ -23,6 +25,8 @@ interface SummaryRow {
   image_count: number;
   cover_path: string | null;
   tag_names: string | null;
+  bg_color: string | null;
+  bg_image: string | null;
 }
 
 export interface NoteInput {
@@ -30,6 +34,9 @@ export interface NoteInput {
   /** HTML produit par l'éditeur. */
   body?: string;
   folderId?: string | null;
+  /** null = retirer. */
+  bgColor?: string | null;
+  bgImage?: string | null;
 }
 
 /** Séparateur improbable pour agréger les noms d'étiquettes en SQL. */
@@ -38,6 +45,7 @@ const TAG_SEP = '\u001f';
 /** trim() de SQLite ne retire que les espaces : on ajoute tab, \n et \r. */
 const BLANK_CHARS = 'char(32, 9, 10, 13)';
 const IS_EMPTY_SQL = `trim(notes.title, ${BLANK_CHARS}) = '' AND trim(notes.body_text, ${BLANK_CHARS}) = ''
+  AND notes.bg_image IS NULL
   AND NOT EXISTS (SELECT 1 FROM note_images i WHERE i.note_id = notes.id)`;
 
 /** Colonnes dérivées du HTML : texte brut et texte de recherche normalisé. */
@@ -77,6 +85,8 @@ export function createNotesRepo(db: Db, deps: Deps) {
       folderId: row.folder_id,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      bgColor: row.bg_color,
+      bgImage: row.bg_image,
       tags,
       images: images.map(
         (i): NoteImage => ({
@@ -91,6 +101,40 @@ export function createNotesRepo(db: Db, deps: Deps) {
     };
   }
 
+  /**
+   * Aligne la table note_images sur les images présentes dans le HTML
+   * (ajouts, retraits, ordre). Les fichiers ne sont pas effacés ici : une image
+   * retirée peut revenir par « annuler » ; le ménage se fait au démarrage.
+   */
+  async function syncImages(noteId: string, html: string): Promise<void> {
+    const paths = extractImagePaths(html);
+    const rows = await db.all<{ id: string; file_path: string }>(
+      'SELECT id, file_path FROM note_images WHERE note_id = ?',
+      [noteId],
+    );
+    for (const row of rows) {
+      if (!paths.includes(row.file_path)) {
+        await db.run('DELETE FROM note_images WHERE id = ?', [row.id]);
+      }
+    }
+    const existing = new Set(rows.map((r) => r.file_path));
+    for (const [position, path] of paths.entries()) {
+      if (existing.has(path)) {
+        await db.run('UPDATE note_images SET position = ? WHERE note_id = ? AND file_path = ?', [
+          position,
+          noteId,
+          path,
+        ]);
+      } else {
+        await db.run(
+          `INSERT INTO note_images (id, note_id, file_path, width, height, position, created_at)
+           VALUES (?, ?, ?, NULL, NULL, ?, ?)`,
+          [deps.newId(), noteId, path, position, deps.now()],
+        );
+      }
+    }
+  }
+
   async function create(input: NoteInput = {}): Promise<Note> {
     const id = deps.newId();
     const now = deps.now();
@@ -102,6 +146,14 @@ export function createNotesRepo(db: Db, deps: Deps) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [id, title, body, bodyText, searchText, input.folderId ?? null, now, now],
     );
+    if (input.bgColor !== undefined || input.bgImage !== undefined) {
+      await db.run('UPDATE notes SET bg_color = ?, bg_image = ? WHERE id = ?', [
+        input.bgColor ?? null,
+        input.bgImage ?? null,
+        id,
+      ]);
+    }
+    await syncImages(id, body);
     return (await getById(id))!;
   }
 
@@ -112,14 +164,17 @@ export function createNotesRepo(db: Db, deps: Deps) {
     const title = patch.title ?? current.title;
     const body = patch.body ?? current.body;
     const folderId = patch.folderId !== undefined ? patch.folderId : current.folder_id;
+    const bgColor = patch.bgColor !== undefined ? patch.bgColor : current.bg_color;
+    const bgImage = patch.bgImage !== undefined ? patch.bgImage : current.bg_image;
 
     const { bodyText, searchText } = derived(title, body);
     await db.run(
       `UPDATE notes SET title = ?, body = ?, body_text = ?, search_text = ?, folder_id = ?,
-              updated_at = ?
+              bg_color = ?, bg_image = ?, updated_at = ?
        WHERE id = ?`,
-      [title, body, bodyText, searchText, folderId, deps.now(), id],
+      [title, body, bodyText, searchText, folderId, bgColor, bgImage, deps.now(), id],
     );
+    if (patch.body !== undefined) await syncImages(id, body);
     return (await getById(id))!;
   }
 
@@ -129,8 +184,9 @@ export function createNotesRepo(db: Db, deps: Deps) {
    */
   async function remove(id: string): Promise<string[]> {
     const files = await db.all<{ file_path: string }>(
-      'SELECT file_path FROM note_images WHERE note_id = ?',
-      [id],
+      `SELECT file_path FROM note_images WHERE note_id = ?
+       UNION SELECT bg_image FROM notes WHERE id = ? AND bg_image IS NOT NULL`,
+      [id, id],
     );
     await db.run('DELETE FROM notes WHERE id = ?', [id]);
     return files.map((f) => f.file_path);
@@ -177,7 +233,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
 
     const rows = await db.all<SummaryRow>(
       `SELECT n.id, n.title, substr(n.body_text, 1, ${EXCERPT_LENGTH * 2}) AS body_text,
-              n.folder_id, n.updated_at,
+              n.folder_id, n.updated_at, n.bg_color, n.bg_image,
               (SELECT count(*) FROM note_images i WHERE i.note_id = n.id) AS image_count,
               (SELECT i.file_path FROM note_images i WHERE i.note_id = n.id
                  ORDER BY i.position LIMIT 1) AS cover_path,
@@ -199,6 +255,8 @@ export function createNotesRepo(db: Db, deps: Deps) {
       imageCount: r.image_count,
       coverPath: r.cover_path,
       tagNames: r.tag_names ? r.tag_names.split(TAG_SEP) : [],
+      bgColor: r.bg_color,
+      bgImage: r.bg_image,
     }));
   }
 

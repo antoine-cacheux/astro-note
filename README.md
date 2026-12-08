@@ -3,7 +3,7 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.1)
+## Fonctionnalités (V1.2)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
@@ -16,7 +16,17 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
 - **Sauvegarde chiffrée** (Réglages) : export de toutes les notes, dossiers, étiquettes et
   images dans un fichier `.mesnotes` protégé par mot de passe, à enregistrer sur Google
   Drive ou ailleurs via le menu de partage ; import en mode « Fusionner » ou « Tout remplacer ».
-- Ajouter des images depuis la **galerie** (plusieurs à la fois) ou l'**appareil photo** ; affichage en vignettes et en plein écran ; suppression par appui long ou depuis la vue plein écran.
+- **Images dans le texte**, depuis la galerie ou l'appareil photo, insérées à l'endroit du
+  curseur (recadrage proposé à l'ajout). Toucher une image ouvre un menu : taille (petite,
+  moyenne, grande, pleine largeur), agrandir en plein écran, **recadrer**, monter, descendre,
+  supprimer.
+- **Thèmes** (Réglages → Apparence) : *Classique*, *Kawaii* (pastels, formes rondes, petits
+  cœurs, police Fredoka) et *Galaxie* (sombre et étoilé, polices Orbitron et Exo 2). Le thème
+  change les couleurs, les polices, les icônes et le décor ; il est mémorisé sur le téléphone.
+  Les polices sont embarquées dans l'app (licence SIL OFL) : rien n'est téléchargé.
+- **Fond de note** (icône palette) : une couleur parmi 10 teintes douces et/ou une photo
+  personnelle, atténuée pour garder le texte lisible. Le fond apparaît aussi sur la carte
+  de la note dans les listes.
 - Classer les notes dans des **dossiers** (un niveau) et leur ajouter des **étiquettes**.
 - **Recherche** par mots-clés dans le titre et le texte : insensible à la casse et aux accents (« ete » trouve « Été »), tous les mots doivent être présents.
 - Dossiers et étiquettes : créer, renommer, supprimer (dossiers dans l'onglet Dossiers,
@@ -139,10 +149,10 @@ La logique métier ne dépend que d'une petite interface `Db` : le même code to
 | Table         | Colonnes principales |
 |---------------|----------------------|
 | `folders`     | `id`, `name` (unique, sans casse), `created_at` |
-| `notes`       | `id`, `title`, `body` (HTML), `body_text` (texte brut), `search_text` (titre + texte normalisés), `folder_id` → folders (SET NULL), `created_at`, `updated_at` |
+| `notes`       | `id`, `title`, `body` (HTML, images incluses par chemin relatif `images/…`), `body_text` (texte brut), `search_text` (titre + texte normalisés), `folder_id` → folders (SET NULL), `bg_color`, `bg_image`, `created_at`, `updated_at` |
 | `tags`        | `id`, `name` (unique, sans casse) |
 | `note_tags`   | `note_id` → notes (CASCADE), `tag_id` → tags (CASCADE) |
-| `note_images` | `id`, `note_id` → notes (CASCADE), `file_path` (relatif), `width`, `height`, `position` |
+| `note_images` | `id`, `note_id` → notes (CASCADE), `file_path` (relatif), `width`, `height`, `position` — index des images du texte, recalculé à chaque enregistrement (vignette, nettoyage des fichiers) |
 | `settings`    | `key`, `value` (ex. date du dernier export) |
 
 Version du schéma dans `PRAGMA user_version` ; nouvelles migrations à ajouter à la fin de
@@ -150,8 +160,11 @@ Version du schéma dans `PRAGMA user_version` ; nouvelles migrations à ajouter 
 
 ## Limites connues
 
-- Pas de réorganisation des images par glisser-déposer ; les images restent sous le titre,
-  pas au milieu du texte.
+- Le texte des notes (éditeur) garde la police du système, quel que soit le thème.
+- Les images se déplacent avec « Monter » / « Descendre » (d'un paragraphe à la fois),
+  pas par glisser-déposer.
+- Un fichier d'image retiré d'une note reste sur le téléphone jusqu'au prochain démarrage
+  de l'app (nettoyage automatique), pour que « Annuler » puisse le remettre.
 - La sauvegarde n'est **pas automatique** : il faut penser à exporter régulièrement
   (Réglages signale un export de plus de 14 jours). Android ne dit pas à l'app si le
   fichier a bien été enregistré dans Drive : « Dernier export » indique la création du fichier.

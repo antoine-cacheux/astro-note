@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 import type { ReactElement } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import type { NoteSummary } from '../domain/models';
-import { colors, space } from '../ui/theme';
+import { space } from '../ui/theme';
+import { createStyles } from '../ui/ThemeProvider';
 import { NoteCard } from './NoteCard';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 
 /** Liste de notes partagée par l'accueil et l'écran d'un dossier. */
 export function NoteList({ notes, loaded, emptyText, folderNameOf, header }: Props) {
+  const styles = useStyles();
   const router = useRouter();
   return (
     <FlatList
@@ -37,13 +39,13 @@ export function NoteList({ notes, loaded, emptyText, folderNameOf, header }: Pro
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((t) => ({
   list: { paddingHorizontal: space.lg, paddingBottom: 110 },
   empty: {
     textAlign: 'center',
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     marginTop: space.xl * 2,
     fontSize: 15,
     lineHeight: 22,
   },
-});
+}));

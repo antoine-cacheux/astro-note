@@ -1,10 +1,11 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NoteImage } from '../domain/models';
 import { imageUri } from '../services/imageStorage';
 import { space } from '../ui/theme';
+import { createStyles } from '../ui/ThemeProvider';
 
 interface Props {
   image: NoteImage | null;
@@ -14,6 +15,7 @@ interface Props {
 
 /** Affichage plein écran d'une image de la note. */
 export function ImageViewer({ image, onClose, onDelete }: Props) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal statusBarTranslucent navigationBarTranslucent visible={!!image} transparent animationType="fade" onRequestClose={onClose}>
@@ -39,7 +41,7 @@ export function ImageViewer({ image, onClose, onDelete }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((t) => ({
   backdrop: { flex: 1, backgroundColor: '#000' },
   image: { flex: 1 },
   bar: {
@@ -57,4 +59,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

@@ -128,3 +128,49 @@ describe('images', () => {
     expect(await repos.images.allPaths()).toEqual(['p2']);
   });
 });
+
+describe('images dans le texte et fond', () => {
+  it('synchronise la liste des images avec le texte (ajout, ordre, retrait)', async () => {
+    const { repos } = await setup();
+    const note = await repos.notes.create({ title: 'N', body: '<img src="images/a.jpg"><p>t</p>' });
+    expect(note.images.map((i) => i.filePath)).toEqual(['images/a.jpg']);
+
+    let updated = await repos.notes.update(note.id, {
+      body: '<img src="images/b.jpg"><p>t</p><img src="images/a.jpg">',
+    });
+    expect(updated.images.map((i) => [i.filePath, i.position])).toEqual([
+      ['images/b.jpg', 0],
+      ['images/a.jpg', 1],
+    ]);
+    const list = await repos.notes.list();
+    expect(list[0]).toMatchObject({ coverPath: 'images/b.jpg', imageCount: 2 });
+
+    updated = await repos.notes.update(note.id, { body: '<p>t</p>' });
+    expect(updated.images).toEqual([]);
+    // Changer seulement le titre ne touche pas aux images.
+    await repos.notes.update(note.id, { body: '<img src="images/a.jpg">' });
+    expect((await repos.notes.update(note.id, { title: 'T' })).images).toHaveLength(1);
+  });
+
+  it('enregistre le fond, le renvoie dans la liste, et compte la photo de fond comme fichier', async () => {
+    const { repos } = await setup();
+    const note = await repos.notes.create({ title: 'N' });
+    await repos.notes.update(note.id, { bgColor: '#E8F5E9', bgImage: 'images/fond.jpg' });
+    expect((await repos.notes.list())[0]).toMatchObject({ bgColor: '#E8F5E9', bgImage: 'images/fond.jpg' });
+    expect(await repos.images.allPaths()).toEqual(['images/fond.jpg']);
+    expect(await repos.notes.remove(note.id)).toEqual(['images/fond.jpg']);
+
+    const other = await repos.notes.create({ title: 'O', bgColor: '#FFF' });
+    const cleared = await repos.notes.update(other.id, { bgColor: null });
+    expect(cleared.bgColor).toBeNull();
+  });
+
+  it('une note avec seulement une photo de fond n’est pas « vide » ; une couleur seule, si', async () => {
+    const { repos } = await setup();
+    const note = await repos.notes.create({});
+    await repos.notes.update(note.id, { bgColor: '#E8F5E9' });
+    expect(await repos.notes.isEmpty(note.id)).toBe(true);
+    await repos.notes.update(note.id, { bgImage: 'images/fond.jpg' });
+    expect(await repos.notes.isEmpty(note.id)).toBe(false);
+  });
+});

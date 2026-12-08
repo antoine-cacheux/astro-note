@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatNoteDate } from '../domain/format';
 import type { NoteSummary } from '../domain/models';
 import { imageUri } from '../services/imageStorage';
-import { colors, radius, space } from '../ui/theme';
+import { photoVeil } from '../ui/noteBackgrounds';
+import { space, NOTE_TEXT_ON_COLOR } from '../ui/theme';
+import { createStyles, useTheme } from '../ui/ThemeProvider';
 
 interface Props {
   note: NoteSummary;
@@ -13,35 +15,51 @@ interface Props {
 }
 
 export function NoteCard({ note, folderName, onPress }: Props) {
+  const t = useTheme();
+  // Fond de note (toujours clair) : texte foncé, même en thème sombre.
+  const onNote = note.bgColor || note.bgImage ? { color: NOTE_TEXT_ON_COLOR } : null;
+  const onNoteMuted = note.bgColor || note.bgImage ? { color: '#5F5F5F' } : null;
+  const mutedIcon = onNoteMuted?.color ?? t.colors.textMuted;
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && { opacity: 0.8 }]}
+      style={({ pressed }) => [
+        styles.card,
+        note.bgColor ? { backgroundColor: note.bgColor, borderColor: note.bgColor } : null,
+        pressed && { opacity: 0.8 },
+      ]}
       accessibilityRole="button"
     >
+      {note.bgImage && (
+        <View style={styles.bgLayer} pointerEvents="none">
+          <Image source={{ uri: imageUri(note.bgImage) }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: photoVeil(note.bgColor ?? '#FFFFFF') }]} />
+        </View>
+      )}
       <View style={styles.content}>
-        <Text style={[styles.title, !note.title && styles.untitled]} numberOfLines={1}>
+        <Text style={[styles.title, onNote, !note.title && styles.untitled, !note.title && onNoteMuted]} numberOfLines={1}>
           {note.title || 'Sans titre'}
         </Text>
         {!!note.excerpt && (
-          <Text style={styles.excerpt} numberOfLines={2}>
+          <Text style={[styles.excerpt, onNoteMuted]} numberOfLines={2}>
             {note.excerpt}
           </Text>
         )}
         <View style={styles.meta}>
-          <Text style={styles.metaText}>{formatNoteDate(note.updatedAt)}</Text>
+          <Text style={[styles.metaText, onNoteMuted]}>{formatNoteDate(note.updatedAt)}</Text>
           {folderName && (
             <View style={styles.metaItem}>
-              <MaterialIcons name="folder-open" size={13} color={colors.textMuted} />
-              <Text style={styles.metaText} numberOfLines={1}>
+              <MaterialIcons name="folder-open" size={13} color={mutedIcon} />
+              <Text style={[styles.metaText, onNoteMuted]} numberOfLines={1}>
                 {folderName}
               </Text>
             </View>
           )}
           {note.imageCount > 1 && (
             <View style={styles.metaItem}>
-              <MaterialIcons name="photo-library" size={13} color={colors.textMuted} />
-              <Text style={styles.metaText}>{note.imageCount}</Text>
+              <MaterialIcons name="photo-library" size={13} color={mutedIcon} />
+              <Text style={[styles.metaText, onNoteMuted]}>{note.imageCount}</Text>
             </View>
           )}
           {note.tagNames.map((t) => (
@@ -58,23 +76,25 @@ export function NoteCard({ note, folderName, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((t) => ({
   card: {
     flexDirection: 'row',
     gap: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.md,
     padding: space.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
+    overflow: 'hidden',
   },
+  bgLayer: StyleSheet.absoluteFill,
   content: { flex: 1, gap: space.xs },
-  title: { fontSize: 16, fontWeight: '600', color: colors.text },
-  untitled: { color: colors.textMuted, fontStyle: 'italic' },
-  excerpt: { fontSize: 14, color: colors.textMuted, lineHeight: 19 },
+  title: { fontSize: 16, fontWeight: '600', color: t.colors.text },
+  untitled: { color: t.colors.textMuted, fontStyle: 'italic' },
+  excerpt: { fontSize: 14, color: t.colors.textMuted, lineHeight: 19 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: 2 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 2, maxWidth: 140 },
-  metaText: { fontSize: 12, color: colors.textMuted },
-  tag: { fontSize: 12, color: colors.accent, maxWidth: 120 },
-  thumb: { width: 64, height: 64, borderRadius: radius.sm, backgroundColor: colors.chipBg },
-});
+  metaText: { fontSize: 12, color: t.colors.textMuted },
+  tag: { fontSize: 12, color: t.colors.accent, maxWidth: 120 },
+  thumb: { width: 64, height: 64, borderRadius: t.radius.sm, backgroundColor: t.colors.chipBg },
+}));

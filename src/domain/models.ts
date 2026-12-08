@@ -28,7 +28,11 @@ export interface Note {
   createdAt: number;
   updatedAt: number;
   tags: { id: string; name: string }[];
+  /** Images insérées dans le texte, dans l'ordre d'apparition. */
   images: NoteImage[];
+  /** Fond de la note : couleur (#RRGGBB) et/ou photo (chemin « images/… »). */
+  bgColor: string | null;
+  bgImage: string | null;
 }
 
 export interface NoteSummary {
@@ -42,6 +46,8 @@ export interface NoteSummary {
   /** Chemin de la première image (vignette), s'il y en a une. */
   coverPath: string | null;
   tagNames: string[];
+  bgColor: string | null;
+  bgImage: string | null;
 }
 
 /** Filtre « dossier » de la liste : tous, sans dossier, ou un dossier précis. */

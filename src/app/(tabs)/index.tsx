@@ -9,10 +9,13 @@ import { useRepos } from '../../data/RepoProvider';
 import { whenWritesIdle } from '../../data/writeQueue';
 import type { Folder, NoteSummary, Tag } from '../../domain/models';
 import { useDebounced } from '../../hooks/useDebounced';
-import { colors, radius, space } from '../../ui/theme';
+import { space } from '../../ui/theme';
+import { createStyles, useTheme } from '../../ui/ThemeProvider';
 
 /** Accueil : recherche, filtres par étiquette, notes les plus récentes en premier. */
 export default function HomeScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const repos = useRepos();
   const router = useRouter();
 
@@ -55,19 +58,19 @@ export default function HomeScreen() {
   const header = (
     <View>
       <View style={styles.searchBox}>
-        <MaterialIcons name="search" size={20} color={colors.textMuted} />
+        <MaterialIcons name="search" size={20} color={t.colors.textMuted} />
         <TextInput
           value={search}
           onChangeText={setSearch}
           placeholder="Rechercher dans les notes"
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={t.colors.textMuted}
           style={styles.searchInput}
           returnKeyType="search"
           autoCorrect={false}
         />
         {!!search && (
           <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityLabel="Effacer la recherche">
-            <MaterialIcons name="close" size={20} color={colors.textMuted} />
+            <MaterialIcons name="close" size={20} color={t.colors.textMuted} />
           </Pressable>
         )}
       </View>
@@ -119,29 +122,29 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+const useStyles = createStyles((t) => ({
+  screen: { flex: 1 }, // fond transparent : le décor du thème apparaît derrière
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
     marginTop: space.xs,
     paddingHorizontal: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
-  searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: t.colors.text },
   chipsRow: { flexGrow: 0, marginTop: space.sm, marginHorizontal: -space.lg },
   chips: { gap: space.sm, paddingHorizontal: space.lg },
   section: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginTop: space.lg,
     marginBottom: space.sm,
   },
-});
+}));

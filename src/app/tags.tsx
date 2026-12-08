@@ -7,7 +7,8 @@ import { NameDialog } from '../components/NameDialog';
 import { useRepos } from '../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../data/writeQueue';
 import type { Tag } from '../domain/models';
-import { colors, radius, space } from '../ui/theme';
+import { space } from '../ui/theme';
+import { createStyles, useTheme } from '../ui/ThemeProvider';
 
 type Dialog = { kind: 'new' } | { kind: 'rename'; tag: Tag } | null;
 
@@ -15,6 +16,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 /** Gestion des étiquettes (ouverte depuis Réglages). */
 export default function TagsScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const repos = useRepos();
   const insets = useSafeAreaInsets();
   const [tags, setTags] = useState<Tag[]>([]);
@@ -63,28 +66,28 @@ export default function TagsScreen() {
               Aucune étiquette. Ajoutez-en depuis une note, ou créez-en une ici.
             </Text>
           )}
-          {tags.map((t) => (
-            <View key={t.id} style={styles.row}>
-              <MaterialIcons name="label-outline" size={20} color={colors.textMuted} />
+          {tags.map((tag) => (
+            <View key={tag.id} style={styles.row}>
+              <MaterialIcons name="label-outline" size={20} color={t.colors.textMuted} />
               <Text style={styles.rowLabel} numberOfLines={1}>
-                {t.name}
+                {tag.name}
               </Text>
-              <Text style={styles.count}>{t.noteCount}</Text>
+              <Text style={styles.count}>{tag.noteCount}</Text>
               <Pressable
-                onPress={() => setDialog({ kind: 'rename', tag: t })}
+                onPress={() => setDialog({ kind: 'rename', tag })}
                 hitSlop={8}
                 style={styles.iconButton}
-                accessibilityLabel={`Renommer ${t.name}`}
+                accessibilityLabel={`Renommer ${tag.name}`}
               >
-                <MaterialIcons name="edit" size={20} color={colors.textMuted} />
+                <MaterialIcons name="edit" size={20} color={t.colors.textMuted} />
               </Pressable>
               <Pressable
-                onPress={() => confirmDelete(t)}
+                onPress={() => confirmDelete(tag)}
                 hitSlop={8}
                 style={styles.iconButton}
-                accessibilityLabel={`Supprimer ${t.name}`}
+                accessibilityLabel={`Supprimer ${tag.name}`}
               >
-                <MaterialIcons name="delete-outline" size={20} color={colors.danger} />
+                <MaterialIcons name="delete-outline" size={20} color={t.colors.danger} />
               </Pressable>
             </View>
           ))}
@@ -94,7 +97,7 @@ export default function TagsScreen() {
           style={({ pressed }) => [styles.newButton, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
         >
-          <MaterialIcons name="add" size={22} color={colors.accent} />
+          <MaterialIcons name="add" size={22} color={t.colors.accent} />
           <Text style={styles.newText}>Nouvelle étiquette</Text>
         </Pressable>
       </ScrollView>
@@ -116,16 +119,16 @@ export default function TagsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+const useStyles = createStyles((t) => ({
+  screen: { flex: 1 }, // fond transparent : le décor du thème apparaît derrière
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
     overflow: 'hidden',
   },
-  empty: { padding: space.lg, color: colors.textMuted, lineHeight: 20 },
+  empty: { padding: space.lg, color: t.colors.textMuted, lineHeight: 20 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -134,10 +137,10 @@ const styles = StyleSheet.create({
     paddingRight: space.sm,
     paddingVertical: space.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: t.colors.border,
   },
-  rowLabel: { flex: 1, fontSize: 16, color: colors.text },
-  count: { color: colors.textMuted, minWidth: 20, textAlign: 'right' },
+  rowLabel: { flex: 1, fontSize: 16, color: t.colors.text },
+  count: { color: t.colors.textMuted, minWidth: 20, textAlign: 'right' },
   iconButton: { padding: space.sm },
   newButton: {
     flexDirection: 'row',
@@ -146,10 +149,10 @@ const styles = StyleSheet.create({
     gap: space.sm,
     marginTop: space.lg,
     paddingVertical: space.md,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: colors.accent,
+    borderColor: t.colors.accent,
     borderStyle: 'dashed',
   },
-  newText: { color: colors.accent, fontSize: 16, fontWeight: '600' },
-});
+  newText: { color: t.colors.accent, fontSize: 16, fontWeight: '600' },
+}));

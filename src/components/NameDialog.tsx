@@ -10,7 +10,8 @@ import {
   View,
 } from 'react-native';
 import { ValidationError } from '../domain/models';
-import { colors, radius, space } from '../ui/theme';
+import { space } from '../ui/theme';
+import { createStyles, useTheme } from '../ui/ThemeProvider';
 
 interface Props {
   visible: boolean;
@@ -43,6 +44,8 @@ function DialogContent({
   onSubmit,
   onClose,
 }: Props) {
+  const t = useTheme();
+  const styles = useStyles();
   const [value, setValue] = useState(initialValue);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,7 +85,7 @@ function DialogContent({
               setError(null);
             }}
             placeholder={placeholder}
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={t.colors.textMuted}
             style={styles.input}
             returnKeyType="done"
             onSubmitEditing={() => submit()}
@@ -110,35 +113,35 @@ function DialogContent({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((t) => ({
   backdrop: {
     flex: 1,
-    backgroundColor: colors.overlay,
+    backgroundColor: t.colors.overlay,
     justifyContent: 'center',
     padding: space.xl,
   },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
-  title: { fontSize: 18, fontWeight: '600', color: colors.text, marginBottom: space.md },
+  card: { backgroundColor: t.colors.surface, borderRadius: t.radius.lg, padding: space.lg },
+  title: { fontSize: 18, fontWeight: '600', color: t.colors.text, marginBottom: space.md },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderColor: t.colors.border,
+    borderRadius: t.radius.sm,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     fontSize: 16,
-    color: colors.text,
+    color: t.colors.text,
   },
-  error: { color: colors.danger, marginTop: space.sm },
+  error: { color: t.colors.danger, marginTop: space.sm },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
   suggestion: {
-    backgroundColor: colors.chipBg,
-    borderRadius: radius.pill,
+    backgroundColor: t.colors.chipBg,
+    borderRadius: t.radius.pill,
     paddingHorizontal: space.md,
     paddingVertical: 6,
   },
-  suggestionText: { color: colors.text },
+  suggestionText: { color: t.colors.text },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.lg, marginTop: space.lg },
   button: { paddingVertical: space.xs, paddingHorizontal: space.sm },
-  cancel: { color: colors.textMuted, fontSize: 15, fontWeight: '600' },
-  confirm: { color: colors.accent, fontSize: 15, fontWeight: '600' },
-});
+  cancel: { color: t.colors.textMuted, fontSize: 15, fontWeight: '600' },
+  confirm: { color: t.colors.accent, fontSize: 15, fontWeight: '600' },
+}));

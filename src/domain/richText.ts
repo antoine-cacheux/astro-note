@@ -48,3 +48,19 @@ export function plainTextToHtml(text: string): string {
     .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : '<p></p>'))
     .join('');
 }
+
+const IMG_SRC = /<img\b[^>]*?\ssrc="(images\/[^"?#]+)[^"]*"/gi;
+
+/** Chemins des images (« images/… ») insérées dans le texte, dans l'ordre, sans doublon. */
+export function extractImagePaths(html: string): string[] {
+  const paths: string[] = [];
+  for (const match of html.matchAll(IMG_SRC)) {
+    if (!paths.includes(match[1])) paths.push(match[1]);
+  }
+  return paths;
+}
+
+/** Balises <img> pour des images stockées dans le dossier de l'app. */
+export function imagesToHtml(paths: string[]): string {
+  return paths.map((p) => `<img src="${escapeHtml(p)}">`).join('');
+}

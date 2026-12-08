@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fab } from '../../components/Fab';
 import { openFolderMenu } from '../../components/folderActions';
@@ -10,10 +10,13 @@ import { NoteList } from '../../components/NoteList';
 import { useRepos } from '../../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
 import type { Folder, NoteSummary } from '../../domain/models';
-import { colors, space } from '../../ui/theme';
+import { space } from '../../ui/theme';
+import { createStyles, useTheme } from '../../ui/ThemeProvider';
 
 /** Notes d'un dossier (id « none » = notes sans dossier). */
 export default function FolderScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const repos = useRepos();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -67,7 +70,7 @@ export default function FolderScreen() {
                     })
                   }
                 >
-                  <MaterialIcons name="more-vert" size={24} color={colors.text} />
+                  <MaterialIcons name="more-vert" size={24} color={t.colors.text} />
                 </Pressable>
               )
             : undefined,
@@ -103,6 +106,6 @@ export default function FolderScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-});
+const useStyles = createStyles((t) => ({
+  screen: { flex: 1 }, // fond transparent : le décor du thème apparaît derrière
+}));

@@ -1,5 +1,5 @@
 import { migrate, SCHEMA_VERSION } from '../src/db/migrations';
-import { htmlToPlainText, plainTextToHtml } from '../src/domain/richText';
+import { extractImagePaths, htmlToPlainText, plainTextToHtml } from '../src/domain/richText';
 import { createRepos } from '../src/repositories';
 import { createNodeDb, createTestDeps, setup } from './helpers/nodeDb';
 
@@ -89,5 +89,38 @@ describe('migration v1 → v2', () => {
     await repos.settings.set('x', '1');
     await repos.settings.set('x', '2');
     expect(await repos.settings.get('x')).toBe('2');
+  });
+});
+
+describe('images dans le texte', () => {
+  it('extrait les chemins des images de l’app, dans l’ordre et sans doublon', () => {
+    const html =
+      '<img src="images/b.jpg" width="200"><p>x</p><img class="y" src="images/a.png?v=2">' +
+      '<img src="images/b.jpg"><img src="https://exemple.fr/x.jpg"><img src="file:///autre.jpg">';
+    expect(extractImagePaths(html)).toEqual(['images/b.jpg', 'images/a.png']);
+  });
+});
+
+describe('migration v2 → v3', () => {
+  it('place les images existantes en tête du texte, dans leur ordre, et ajoute le fond', async () => {
+    const db = createNodeDb();
+    await migrate(db, 2);
+    await db.exec(`
+      INSERT INTO notes (id, title, body, body_text, search_text, created_at, updated_at)
+        VALUES ('n1', 'Photos', '<p>Texte</p>', 'Texte', 'photos texte', 1, 1),
+               ('n2', 'Sans image', '<p>Rien</p>', 'Rien', 'sans image rien', 1, 1);
+      INSERT INTO note_images (id, note_id, file_path, position, created_at)
+        VALUES ('i2', 'n1', 'images/deux.jpg', 1, 1), ('i1', 'n1', 'images/un.jpg', 0, 1);
+    `);
+
+    await migrate(db);
+
+    const repos = createRepos(db, createTestDeps());
+    const n1 = (await repos.notes.getById('n1'))!;
+    expect(n1.body).toBe('<img src="images/un.jpg"><img src="images/deux.jpg"><p>Texte</p>');
+    expect(n1.images.map((i) => i.filePath)).toEqual(['images/un.jpg', 'images/deux.jpg']);
+    expect(n1).toMatchObject({ bgColor: null, bgImage: null });
+    expect((await repos.notes.getById('n2'))!.body).toBe('<p>Rien</p>');
+    expect((await repos.notes.list({ search: 'texte' })).map((n) => n.id)).toEqual(['n1']);
   });
 });

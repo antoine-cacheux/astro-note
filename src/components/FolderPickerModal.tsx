@@ -1,8 +1,9 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Folder } from '../domain/models';
-import { colors, radius, space } from '../ui/theme';
+import { space } from '../ui/theme';
+import { createStyles, useTheme } from '../ui/ThemeProvider';
 
 interface Props {
   visible: boolean;
@@ -21,6 +22,8 @@ export function FolderPickerModal({
   onCreateRequest,
   onClose,
 }: Props) {
+  const t = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
 
   const row = (
@@ -34,13 +37,13 @@ export function FolderPickerModal({
     <Pressable
       key={key}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.chipBg }]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
     >
-      <MaterialIcons name={icon} size={22} color={accent ? colors.accent : colors.textMuted} />
-      <Text style={[styles.rowLabel, accent && { color: colors.accent }]} numberOfLines={1}>
+      <MaterialIcons name={icon} size={22} color={accent ? t.colors.accent : t.colors.textMuted} />
+      <Text style={[styles.rowLabel, accent && { color: t.colors.accent }]} numberOfLines={1}>
         {label}
       </Text>
-      {selected && <MaterialIcons name="check" size={22} color={colors.accent} />}
+      {selected && <MaterialIcons name="check" size={22} color={t.colors.accent} />}
     </Pressable>
   );
 
@@ -61,18 +64,18 @@ export function FolderPickerModal({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: colors.overlay },
+const useStyles = createStyles((t) => ({
+  backdrop: { flex: 1, backgroundColor: t.colors.overlay },
   sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    backgroundColor: t.colors.surface,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     paddingTop: space.lg,
   },
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     paddingHorizontal: space.lg,
     marginBottom: space.sm,
   },
@@ -83,5 +86,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: 14,
   },
-  rowLabel: { flex: 1, fontSize: 16, color: colors.text },
-});
+  rowLabel: { flex: 1, fontSize: 16, color: t.colors.text },
+}));

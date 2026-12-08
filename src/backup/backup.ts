@@ -1,5 +1,5 @@
 import type { Db, Deps } from '../db/types';
-import { htmlToPlainText } from '../domain/richText';
+import { extractImagePaths, htmlToPlainText, imagesToHtml } from '../domain/richText';
 import { normalizeForSearch } from '../domain/text';
 import {
   packArchive,
@@ -38,7 +38,7 @@ export async function exportArchive(
   const folders = await db.all<BackupFolder>('SELECT id, name, created_at FROM folders');
   const tags = await db.all<BackupTag>('SELECT id, name FROM tags');
   const notes = await db.all<BackupNote>(
-    'SELECT id, title, body, folder_id, created_at, updated_at FROM notes',
+    'SELECT id, title, body, folder_id, created_at, updated_at, bg_color, bg_image FROM notes',
   );
   const noteTags = await db.all<{ note_id: string; tag_id: string }>(
     'SELECT note_id, tag_id FROM note_tags',
@@ -60,20 +60,40 @@ export async function exportArchive(
     images.push(image);
   }
 
+  // Photos de fond : fichiers à joindre (ils ne sont pas dans note_images).
+  for (const note of notes) {
+    if (!note.bg_image || imageFiles.has(note.bg_image)) continue;
+    const bytes = await files.read(note.bg_image);
+    if (bytes) imageFiles.set(note.bg_image, bytes);
+    else note.bg_image = null;
+  }
+
   const data: BackupData = { folders, tags, notes, noteTags, images };
   return { archive: packArchive(data, imageFiles, now), missingImages, noteCount: notes.length };
 }
 
-function extensionOf(path: string): string {
-  const match = /\.([a-z0-9]{2,5})$/i.exec(path);
-  return match ? match[1].toLowerCase() : 'jpg';
+
+/**
+ * Prépare une note de la sauvegarde pour la base actuelle : les images d'une
+ * sauvegarde antérieure à la V1.2 (affichées sous le titre) passent en tête du
+ * texte ; une photo de fond absente de l'archive est ignorée.
+ */
+function upgradeNote(note: BackupNote, images: BackupImage[], archiveFiles: Map<string, Uint8Array>): BackupNote {
+  const inBody = extractImagePaths(note.body ?? '');
+  const missing = images
+    .filter((i) => i.note_id === note.id && !inBody.includes(i.file_path))
+    .sort((a, b) => a.position - b.position)
+    .map((i) => i.file_path);
+  const bgImage = note.bg_image && archiveFiles.has(note.bg_image) ? note.bg_image : null;
+  return { ...note, body: imagesToHtml(missing) + (note.body ?? ''), bg_image: bgImage };
 }
 
 async function insertNote(db: Db, note: BackupNote, folderId: string | null): Promise<void> {
   const bodyText = htmlToPlainText(note.body ?? '');
   await db.run(
-    `INSERT INTO notes (id, title, body, body_text, search_text, folder_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO notes (id, title, body, body_text, search_text, folder_id, created_at, updated_at,
+                        bg_color, bg_image)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       note.id,
       note.title ?? '',
@@ -83,6 +103,8 @@ async function insertNote(db: Db, note: BackupNote, folderId: string | null): Pr
       folderId,
       note.created_at ?? Date.now(),
       note.updated_at ?? Date.now(),
+      note.bg_color ?? null,
+      note.bg_image ?? null,
     ],
   );
 }
@@ -121,6 +143,8 @@ export async function importArchive(
   };
   // Seules les images dont le fichier est présent dans l'archive sont importées.
   const images = data.images.filter((i) => archiveFiles.has(i.file_path));
+  data.notes = data.notes.map((n) => upgradeNote(n, images, archiveFiles));
+  const bgPaths = new Set(data.notes.map((n) => n.bg_image).filter((p): p is string => !!p));
 
   if (mode === 'replace') {
     // Garde-fou : une sauvegarde sans note n'efface jamais des notes existantes.
@@ -137,6 +161,7 @@ export async function importArchive(
     for (const image of images) {
       await files.write(image.file_path, archiveFiles.get(image.file_path)!);
     }
+    for (const path of bgPaths) await files.write(path, archiveFiles.get(path)!);
     await db.transaction(async () => {
       await db.exec(
         'DELETE FROM note_tags; DELETE FROM note_images; DELETE FROM notes; DELETE FROM tags; DELETE FROM folders;',
@@ -184,14 +209,14 @@ export async function importArchive(
   const newNoteIds = new Set(newNotes.map((n) => n.id));
   summary.notesSkipped = data.notes.length - newNotes.length;
 
-  // Images des nouvelles notes : nouveaux noms de fichiers, écrits avant la transaction.
-  const plannedImages: { image: BackupImage; id: string; path: string }[] = [];
-  for (const image of images) {
-    if (!newNoteIds.has(image.note_id)) continue;
-    const id = deps.newId();
-    const path = `images/${id}.${extensionOf(image.file_path)}`;
-    await files.write(path, archiveFiles.get(image.file_path)!);
-    plannedImages.push({ image, id, path });
+  // Fichiers des nouvelles notes, écrits avant la transaction. Les noms
+  // (identifiants aléatoires) sont conservés : le texte des notes y fait référence.
+  const plannedImages = images.filter((i) => newNoteIds.has(i.note_id));
+  for (const image of plannedImages) {
+    await files.write(image.file_path, archiveFiles.get(image.file_path)!);
+  }
+  for (const note of newNotes) {
+    if (note.bg_image) await files.write(note.bg_image, archiveFiles.get(note.bg_image)!);
   }
 
   await db.transaction(async () => {
@@ -247,8 +272,10 @@ export async function importArchive(
         ]);
       }
     }
-    for (const { image, id, path } of plannedImages) {
-      await insertImage(db, image, { id, file_path: path });
+    for (const image of plannedImages) {
+      // Même image déjà présente (ex. import répété) : on garde la ligne existante.
+      const known = await db.get('SELECT 1 FROM note_images WHERE id = ?', [image.id]);
+      if (!known) await insertImage(db, image);
       summary.imagesAdded++;
     }
   });

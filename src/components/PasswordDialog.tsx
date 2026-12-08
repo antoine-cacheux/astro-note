@@ -11,7 +11,8 @@ import {
   View,
 } from 'react-native';
 import { MIN_PASSWORD_LENGTH } from '../backup/crypto';
-import { colors, radius, space } from '../ui/theme';
+import { space } from '../ui/theme';
+import { createStyles, useTheme } from '../ui/ThemeProvider';
 
 interface Props {
   visible: boolean;
@@ -39,6 +40,8 @@ export function PasswordDialog(props: Props) {
 }
 
 function Content({ mode, error, onSubmit, onClose }: Props) {
+  const t = useTheme();
+  const styles = useStyles();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [visible, setVisible] = useState(false);
@@ -85,7 +88,7 @@ function Content({ mode, error, onSubmit, onClose }: Props) {
               setLocalError(null);
             }}
             placeholder="Mot de passe"
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={t.colors.textMuted}
             secureTextEntry={!visible}
             autoCapitalize="none"
             autoCorrect={false}
@@ -94,7 +97,7 @@ function Content({ mode, error, onSubmit, onClose }: Props) {
             onSubmitEditing={mode === 'import' ? submit : undefined}
           />
           <Pressable onPress={() => setVisible((v) => !v)} hitSlop={8} accessibilityLabel="Afficher le mot de passe">
-            <MaterialIcons name={visible ? 'visibility-off' : 'visibility'} size={22} color={colors.textMuted} />
+            <MaterialIcons name={visible ? 'visibility-off' : 'visibility'} size={22} color={t.colors.textMuted} />
           </Pressable>
         </View>
         {mode === 'export' && (
@@ -106,7 +109,7 @@ function Content({ mode, error, onSubmit, onClose }: Props) {
                 setLocalError(null);
               }}
               placeholder="Confirmer le mot de passe"
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={t.colors.textMuted}
               secureTextEntry={!visible}
               autoCapitalize="none"
               autoCorrect={false}
@@ -130,24 +133,24 @@ function Content({ mode, error, onSubmit, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: space.xl },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md },
-  title: { fontSize: 18, fontWeight: '600', color: colors.text },
-  text: { color: colors.textMuted, lineHeight: 20 },
-  warning: { color: colors.danger, fontWeight: '600' },
+const useStyles = createStyles((t) => ({
+  backdrop: { flex: 1, backgroundColor: t.colors.overlay, justifyContent: 'center', padding: space.xl },
+  card: { backgroundColor: t.colors.surface, borderRadius: t.radius.lg, padding: space.lg, gap: space.md },
+  title: { fontSize: 18, fontWeight: '600', color: t.colors.text },
+  text: { color: t.colors.textMuted, lineHeight: 20 },
+  warning: { color: t.colors.danger, fontWeight: '600' },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderColor: t.colors.border,
+    borderRadius: t.radius.sm,
     paddingRight: space.md,
   },
-  input: { flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm, fontSize: 16, color: colors.text },
-  error: { color: colors.danger },
+  input: { flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm, fontSize: 16, color: t.colors.text },
+  error: { color: t.colors.danger },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.lg },
   button: { paddingVertical: space.xs, paddingHorizontal: space.sm },
-  cancel: { color: colors.textMuted, fontSize: 15, fontWeight: '600' },
-  confirm: { color: colors.accent, fontSize: 15, fontWeight: '600' },
-});
+  cancel: { color: t.colors.textMuted, fontSize: 15, fontWeight: '600' },
+  confirm: { color: t.colors.accent, fontSize: 15, fontWeight: '600' },
+}));

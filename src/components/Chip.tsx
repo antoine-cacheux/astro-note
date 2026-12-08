@@ -1,6 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, radius, space } from '../ui/theme';
+import { Pressable, Text } from 'react-native';
+import { space } from '../ui/theme';
+import { createStyles, useTheme } from '../ui/ThemeProvider';
 
 interface Props {
   label: string;
@@ -12,6 +13,8 @@ interface Props {
 }
 
 export function Chip({ label, selected, icon, onPress, onRemove, small }: Props) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -29,7 +32,7 @@ export function Chip({ label, selected, icon, onPress, onRemove, small }: Props)
         <MaterialIcons
           name={icon}
           size={small ? 13 : 16}
-          color={selected ? colors.accent : colors.textMuted}
+          color={selected ? t.colors.accent : t.colors.textMuted}
         />
       )}
       <Text
@@ -40,27 +43,27 @@ export function Chip({ label, selected, icon, onPress, onRemove, small }: Props)
       </Text>
       {onRemove && (
         <Pressable onPress={onRemove} hitSlop={10} accessibilityLabel={`Retirer ${label}`}>
-          <MaterialIcons name="close" size={15} color={colors.textMuted} />
+          <MaterialIcons name="close" size={15} color={t.colors.textMuted} />
         </Pressable>
       )}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((t) => ({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
-    backgroundColor: colors.chipBg,
-    borderRadius: radius.pill,
+    backgroundColor: t.colors.chipBg,
+    borderRadius: t.radius.pill,
     paddingHorizontal: space.md,
     paddingVertical: 6,
     maxWidth: 220,
   },
   small: { paddingHorizontal: space.sm, paddingVertical: 2 },
-  selected: { backgroundColor: colors.accentSoft },
-  label: { color: colors.text, fontSize: 14 },
-  smallLabel: { fontSize: 12, color: colors.textMuted },
-  selectedLabel: { color: colors.accent, fontWeight: '600' },
-});
+  selected: { backgroundColor: t.colors.accentSoft },
+  label: { color: t.colors.text, fontSize: 14 },
+  smallLabel: { fontSize: 12, color: t.colors.textMuted },
+  selectedLabel: { color: t.colors.accent, fontWeight: '600' },
+}));

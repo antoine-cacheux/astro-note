@@ -7,12 +7,15 @@ import { NameDialog } from '../../components/NameDialog';
 import { useRepos } from '../../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
 import type { Folder } from '../../domain/models';
-import { colors, radius, space } from '../../ui/theme';
+import { space } from '../../ui/theme';
+import { createStyles, useTheme } from '../../ui/ThemeProvider';
 
 type Dialog = { kind: 'new' } | { kind: 'rename'; folder: Folder } | null;
 
 /** Onglet Dossiers : naviguer dans les dossiers et les gérer. */
 export default function FoldersScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const repos = useRepos();
   const router = useRouter();
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -74,7 +77,7 @@ export default function FoldersScreen() {
           style={({ pressed }) => [styles.newButton, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
         >
-          <MaterialIcons name="create-new-folder" size={22} color={colors.accent} />
+          <MaterialIcons name="create-new-folder" size={22} color={t.colors.accent} />
           <Text style={styles.newText}>Nouveau dossier</Text>
         </Pressable>
       </ScrollView>
@@ -103,21 +106,23 @@ function Row(props: {
   onPress: () => void;
   onMenu?: () => void;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={props.onPress}
       onLongPress={props.onMenu}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.chipBg }]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
       accessibilityRole="button"
     >
-      <MaterialIcons name={props.icon} size={22} color={colors.textMuted} />
+      <MaterialIcons name={props.icon} size={22} color={t.colors.textMuted} />
       <Text style={styles.rowLabel} numberOfLines={1}>
         {props.label}
       </Text>
       <Text style={styles.count}>{props.count}</Text>
       {props.onMenu ? (
         <Pressable onPress={props.onMenu} hitSlop={8} style={styles.menu} accessibilityLabel={`Options de ${props.label}`}>
-          <MaterialIcons name="more-vert" size={20} color={colors.textMuted} />
+          <MaterialIcons name="more-vert" size={20} color={t.colors.textMuted} />
         </Pressable>
       ) : (
         <View style={styles.menu} />
@@ -126,14 +131,14 @@ function Row(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+const useStyles = createStyles((t) => ({
+  screen: { flex: 1 }, // fond transparent : le décor du thème apparaît derrière
   content: { padding: space.lg, paddingBottom: space.xl * 2 },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
     overflow: 'hidden',
   },
   row: {
@@ -144,12 +149,12 @@ const styles = StyleSheet.create({
     paddingRight: space.xs,
     paddingVertical: space.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: t.colors.border,
   },
-  rowLabel: { flex: 1, fontSize: 16, color: colors.text },
-  count: { color: colors.textMuted, minWidth: 20, textAlign: 'right' },
+  rowLabel: { flex: 1, fontSize: 16, color: t.colors.text },
+  count: { color: t.colors.textMuted, minWidth: 20, textAlign: 'right' },
   menu: { padding: space.sm, width: 36 },
-  hint: { color: colors.textMuted, marginTop: space.lg, textAlign: 'center', lineHeight: 20 },
+  hint: { color: t.colors.textMuted, marginTop: space.lg, textAlign: 'center', lineHeight: 20 },
   newButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -157,10 +162,10 @@ const styles = StyleSheet.create({
     gap: space.sm,
     marginTop: space.lg,
     paddingVertical: space.md,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: colors.accent,
+    borderColor: t.colors.accent,
     borderStyle: 'dashed',
   },
-  newText: { color: colors.accent, fontSize: 16, fontWeight: '600' },
-});
+  newText: { color: t.colors.accent, fontSize: 16, fontWeight: '600' },
+}));

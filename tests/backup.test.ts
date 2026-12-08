@@ -57,13 +57,17 @@ async function seedPhone() {
   const urgent = await repos.tags.getOrCreate('urgent');
   const courses = await repos.notes.create({
     title: 'Courses',
-    body: '<p>Pain <s>lait</s></p>',
+    body: '<p>Pain <s>lait</s></p><img src="images/photo1.jpg" width="120">',
     folderId: maison.id,
   });
   await repos.tags.addToNote(courses.id, urgent.id);
-  await repos.images.add(courses.id, { filePath: 'images/photo1.jpg', width: 4, height: 3 });
-  const idee = await repos.notes.create({ title: 'Idée', body: '<h1>Projet</h1>' });
-  const files = memoryFiles({ 'images/photo1.jpg': [1, 2, 3, 4] });
+  const idee = await repos.notes.create({
+    title: 'Idée',
+    body: '<h1>Projet</h1>',
+    bgColor: '#FFF4C2',
+    bgImage: 'images/fond.jpg',
+  });
+  const files = memoryFiles({ 'images/photo1.jpg': [1, 2, 3, 4], 'images/fond.jpg': [9, 9] });
   return { ...ctx, files, maison, urgent, courses, idee };
 }
 
@@ -152,14 +156,12 @@ describe('export → import « remplacer tout »', () => {
     const note = (await fresh.repos.notes.getById(phone.courses.id))!;
     expect(note).toMatchObject({
       title: 'Courses',
-      body: '<p>Pain <s>lait</s></p>',
+      body: '<p>Pain <s>lait</s></p><img src="images/photo1.jpg" width="120">',
       folderId: phone.maison.id,
       createdAt: phone.courses.createdAt,
     });
     expect(note.tags.map((t) => t.name)).toEqual(['urgent']);
-    expect(note.images.map((i) => [i.filePath, i.width, i.height])).toEqual([
-      ['images/photo1.jpg', 4, 3],
-    ]);
+    expect(note.images.map((i) => i.filePath)).toEqual(['images/photo1.jpg']);
     expect(freshFiles.store.get('images/photo1.jpg')).toEqual(new Uint8Array([1, 2, 3, 4]));
     // Recherche reconstruite à partir du HTML
     expect((await fresh.repos.notes.list({ search: 'projet' })).map((n) => n.id)).toEqual([
@@ -227,6 +229,39 @@ describe('export → import « remplacer tout »', () => {
   });
 });
 
+describe('compatibilité et fond de note', () => {
+  it('restaure le fond (couleur et photo) en mode remplacer', async () => {
+    const phone = await seedPhone();
+    const { archive } = await exportArchive(phone.db, phone.files, 1);
+    const fresh = await setup('fresh');
+    const files = memoryFiles();
+    await importArchive(fresh.db, files, archive, 'replace', fresh.deps);
+    expect(await fresh.repos.notes.getById(phone.idee.id)).toMatchObject({
+      bgColor: '#FFF4C2',
+      bgImage: 'images/fond.jpg',
+    });
+    expect(files.store.get('images/fond.jpg')).toEqual(new Uint8Array([9, 9]));
+    expect((await fresh.repos.images.allPaths()).sort()).toEqual(['images/fond.jpg', 'images/photo1.jpg']);
+  });
+
+  it('une sauvegarde V1.1 (images hors du texte) place les images en tête de la note', async () => {
+    const old = await setup('old');
+    const note = await old.repos.notes.create({ title: 'Ancienne', body: '<p>Texte</p>' });
+    await old.repos.images.add(note.id, { filePath: 'images/a.jpg' });
+    await old.repos.images.add(note.id, { filePath: 'images/b.jpg' });
+    // Format V1.1 : pas de colonnes de fond dans la sauvegarde.
+    await old.db.exec('UPDATE notes SET bg_color = NULL, bg_image = NULL');
+    const oldFiles = memoryFiles({ 'images/a.jpg': [1], 'images/b.jpg': [2] });
+    const { archive } = await exportArchive(old.db, oldFiles, 1);
+
+    const fresh = await setup('fresh');
+    await importArchive(fresh.db, memoryFiles(), archive, 'replace', fresh.deps);
+    const restored = (await fresh.repos.notes.getById(note.id))!;
+    expect(restored.body).toBe('<img src="images/a.jpg"><img src="images/b.jpg"><p>Texte</p>');
+    expect(restored.images.map((i) => i.filePath)).toEqual(['images/a.jpg', 'images/b.jpg']);
+  });
+});
+
 describe('export → import « fusionner »', () => {
   it('ajoute les notes absentes, sans doublon, en rapprochant dossiers et étiquettes par nom', async () => {
     const phone = await seedPhone();
@@ -252,10 +287,13 @@ describe('export → import « fusionner »', () => {
     const courses = (await other.repos.notes.getById(phone.courses.id))!;
     expect(courses.folderId).toBe(maison.id);
     expect(courses.tags).toEqual([{ id: urgent.id, name: 'URGENT' }]);
-    // L'image reçoit un nouveau nom de fichier
-    const path = courses.images[0].filePath;
-    expect(path).not.toBe('images/photo1.jpg');
-    expect(otherFiles.store.get(path)).toEqual(new Uint8Array([1, 2, 3, 4]));
+    // L'image garde son nom : le texte de la note y fait référence.
+    expect(courses.images.map((i) => i.filePath)).toEqual(['images/photo1.jpg']);
+    expect(courses.body).toContain('src="images/photo1.jpg"');
+    expect(otherFiles.store.get('images/photo1.jpg')).toEqual(new Uint8Array([1, 2, 3, 4]));
+    const idee = (await other.repos.notes.getById(phone.idee.id))!;
+    expect(idee).toMatchObject({ bgColor: '#FFF4C2', bgImage: 'images/fond.jpg' });
+    expect(otherFiles.store.get('images/fond.jpg')).toEqual(new Uint8Array([9, 9]));
     expect(await other.repos.folders.list()).toHaveLength(1);
   });
 

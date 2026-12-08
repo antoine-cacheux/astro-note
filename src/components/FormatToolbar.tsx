@@ -2,7 +2,8 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useBridgeState, type EditorBridge } from '@10play/tentap-editor';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, space } from '../ui/theme';
+import { space } from '../ui/theme';
+import { createStyles, useTheme } from '../ui/ThemeProvider';
 
 /** Couleurs du texte (la première, « Défaut », retire la couleur). */
 export const TEXT_COLORS = [
@@ -36,6 +37,8 @@ interface ButtonProps {
 }
 
 function ToolButton({ icon, label, active, disabled, onPress, accessibilityLabel }: ButtonProps) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -50,16 +53,18 @@ function ToolButton({ icon, label, active, disabled, onPress, accessibilityLabel
       ]}
     >
       {icon ? (
-        <MaterialIcons name={icon} size={22} color={active ? colors.accent : colors.text} />
+        <MaterialIcons name={icon} size={22} color={active ? t.colors.accent : t.colors.text} />
       ) : (
-        <Text style={[styles.label, active && { color: colors.accent }]}>{label}</Text>
+        <Text style={[styles.label, active && { color: t.colors.accent }]}>{label}</Text>
       )}
     </Pressable>
   );
 }
 
 /** Barre de mise en forme affichée au-dessus du clavier pendant l'édition du texte. */
-export function FormatToolbar({ editor }: { editor: EditorBridge }) {
+export function FormatToolbar({ editor, onInsertImage }: { editor: EditorBridge; onInsertImage?: () => void }) {
+  const t = useTheme();
+  const styles = useStyles();
   const state = useBridgeState(editor);
   const [panel, setPanel] = useState<Panel>('main');
 
@@ -86,11 +91,11 @@ export function FormatToolbar({ editor }: { editor: EditorBridge }) {
                 }}
                 style={[
                   styles.swatch,
-                  { backgroundColor: c.value ?? colors.surface },
+                  { backgroundColor: c.value ?? t.colors.surface },
                   selected && styles.swatchSelected,
                 ]}
               >
-                {!c.value && <MaterialIcons name="format-color-reset" size={18} color={colors.textMuted} />}
+                {!c.value && <MaterialIcons name="format-color-reset" size={18} color={t.colors.textMuted} />}
               </Pressable>
             );
           })}
@@ -102,6 +107,12 @@ export function FormatToolbar({ editor }: { editor: EditorBridge }) {
   return (
     <View style={styles.bar}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={styles.row}>
+        {onInsertImage && (
+          <>
+            <ToolButton icon="add-photo-alternate" onPress={onInsertImage} accessibilityLabel="Insérer une image ici" />
+            <View style={styles.separator} />
+          </>
+        )}
         <ToolButton icon="undo" disabled={!state.canUndo} onPress={editor.undo} accessibilityLabel="Annuler" />
         <ToolButton icon="redo" disabled={!state.canRedo} onPress={editor.redo} accessibilityLabel="Rétablir" />
         <View style={styles.separator} />
@@ -132,36 +143,36 @@ export function FormatToolbar({ editor }: { editor: EditorBridge }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((t) => ({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderTopColor: t.colors.border,
     paddingVertical: space.xs,
   },
   row: { alignItems: 'center', paddingHorizontal: space.xs, gap: 2 },
   button: {
     minWidth: 40,
     height: 40,
-    borderRadius: radius.sm,
+    borderRadius: t.radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.xs,
   },
-  active: { backgroundColor: colors.accentSoft },
-  label: { fontSize: 15, fontWeight: '700', color: colors.text },
-  separator: { width: StyleSheet.hairlineWidth, height: 24, backgroundColor: colors.border, marginHorizontal: space.xs },
+  active: { backgroundColor: t.colors.accentSoft },
+  label: { fontSize: 15, fontWeight: '700', color: t.colors.text },
+  separator: { width: StyleSheet.hairlineWidth, height: 24, backgroundColor: t.colors.border, marginHorizontal: space.xs },
   swatch: {
     width: 32,
     height: 32,
     borderRadius: 16,
     marginHorizontal: space.xs,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  swatchSelected: { borderWidth: 3, borderColor: colors.accent },
-});
+  swatchSelected: { borderWidth: 3, borderColor: t.colors.accent },
+}));

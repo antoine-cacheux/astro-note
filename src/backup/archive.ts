@@ -27,6 +27,9 @@ export interface BackupNote {
   folder_id: string | null;
   created_at: number;
   updated_at: number;
+  /** Absents des sauvegardes antérieures à la V1.2. */
+  bg_color?: string | null;
+  bg_image?: string | null;
 }
 export interface BackupNoteTag {
   note_id: string;

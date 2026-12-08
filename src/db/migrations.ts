@@ -1,4 +1,4 @@
-import { plainTextToHtml } from '../domain/richText';
+import { imagesToHtml, plainTextToHtml } from '../domain/richText';
 import type { Db } from './types';
 
 /** Une migration est un script SQL, ou une fonction pour les conversions de données. */
@@ -67,6 +67,27 @@ export const MIGRATIONS: Migration[] = [
         row.body.trim(),
         row.id,
       ]);
+    }
+  },
+
+  // v3 : images dans le texte (les images existantes passent en tête de la
+  // note, dans leur ordre) et fond de note (couleur et/ou photo).
+  async (db) => {
+    await db.exec(`
+      ALTER TABLE notes ADD COLUMN bg_color TEXT;
+      ALTER TABLE notes ADD COLUMN bg_image TEXT;
+    `);
+    const images = await db.all<{ note_id: string; file_path: string }>(
+      'SELECT note_id, file_path FROM note_images ORDER BY note_id, position',
+    );
+    const byNote = new Map<string, string[]>();
+    for (const image of images) {
+      byNote.set(image.note_id, [...(byNote.get(image.note_id) ?? []), image.file_path]);
+    }
+    for (const [noteId, paths] of byNote) {
+      const note = await db.get<{ body: string }>('SELECT body FROM notes WHERE id = ?', [noteId]);
+      if (!note) continue;
+      await db.run('UPDATE notes SET body = ? WHERE id = ?', [imagesToHtml(paths) + note.body, noteId]);
     }
   },
 ];

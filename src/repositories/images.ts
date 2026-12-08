@@ -45,7 +45,10 @@ export function createImagesRepo(db: Db, deps: Deps) {
 
   /** Tous les chemins référencés (pour nettoyer les fichiers orphelins). */
   async function allPaths(): Promise<string[]> {
-    const rows = await db.all<{ file_path: string }>('SELECT file_path FROM note_images');
+    const rows = await db.all<{ file_path: string }>(
+      `SELECT file_path FROM note_images
+       UNION SELECT bg_image AS file_path FROM notes WHERE bg_image IS NOT NULL`,
+    );
     return rows.map((r) => r.file_path);
   }
 

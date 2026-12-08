@@ -5,6 +5,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PasswordDialog } from '../../components/PasswordDialog';
 import { ProgressModal } from '../../components/ProgressModal';
+import { ThemePicker } from '../../components/ThemePicker';
 import { BackupError } from '../../backup/archive';
 import type { ImportMode, ImportSummary } from '../../backup/backup';
 import { deps, useDb, useRepos } from '../../data/RepoProvider';
@@ -21,7 +22,8 @@ import {
   type Step,
 } from '../../services/backupService';
 import type { BackupManifest } from '../../backup/archive';
-import { colors, radius, space } from '../../ui/theme';
+import { space } from '../../ui/theme';
+import { createStyles, useTheme } from '../../ui/ThemeProvider';
 
 type PasswordRequest =
   | { mode: 'export' }
@@ -41,6 +43,7 @@ function summaryText(s: ImportSummary): string {
 }
 
 export default function SettingsScreen() {
+  const styles = useStyles();
   const repos = useRepos();
   const db = useDb();
   const router = useRouter();
@@ -212,6 +215,10 @@ export default function SettingsScreen() {
   return (
     <>
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+        <Section title="Apparence">
+          <ThemePicker />
+        </Section>
+
         <Section title="Sauvegarde">
           <View style={styles.status}>
             <MaterialIcons
@@ -265,6 +272,7 @@ export default function SettingsScreen() {
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -279,36 +287,38 @@ function Row(props: {
   onPress: () => void;
   chevron?: boolean;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={props.onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.chipBg }]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
       accessibilityRole="button"
     >
-      <MaterialIcons name={props.icon} size={22} color={colors.accent} />
+      <MaterialIcons name={props.icon} size={22} color={t.colors.accent} />
       <Text style={styles.rowLabel}>{props.label}</Text>
-      {props.chevron && <MaterialIcons name="chevron-right" size={22} color={colors.textMuted} />}
+      {props.chevron && <MaterialIcons name="chevron-right" size={22} color={t.colors.textMuted} />}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+const useStyles = createStyles((t) => ({
+  screen: { flex: 1 }, // fond transparent : le décor du thème apparaît derrière
   content: { padding: space.lg, paddingBottom: space.xl * 2 },
   section: { marginBottom: space.xl },
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: space.sm,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
     overflow: 'hidden',
   },
   status: {
@@ -317,9 +327,9 @@ const styles = StyleSheet.create({
     gap: space.sm,
     padding: space.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: t.colors.border,
   },
-  statusText: { flex: 1, color: colors.text },
+  statusText: { flex: 1, color: t.colors.text },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -327,9 +337,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: t.colors.border,
   },
-  rowLabel: { flex: 1, fontSize: 16, color: colors.text },
-  help: { padding: space.lg, color: colors.textMuted, lineHeight: 20 },
-  version: { textAlign: 'center', color: colors.textMuted, fontSize: 12 },
-});
+  rowLabel: { flex: 1, fontSize: 16, color: t.colors.text },
+  help: { padding: space.lg, color: t.colors.textMuted, lineHeight: 20 },
+  version: { textAlign: 'center', color: t.colors.textMuted, fontSize: 12 },
+}));
