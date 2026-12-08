@@ -1,5 +1,6 @@
 import type { Db, Deps, SqlValue } from '../db/types';
 import type { Note, NoteImage, NoteQuery, NoteSummary } from '../domain/models';
+import { htmlToPlainText } from '../domain/richText';
 import { escapeLike, normalizeForSearch } from '../domain/text';
 
 const EXCERPT_LENGTH = 140;
@@ -16,7 +17,7 @@ interface NoteRow {
 interface SummaryRow {
   id: string;
   title: string;
-  body: string;
+  body_text: string;
   folder_id: string | null;
   updated_at: number;
   image_count: number;
@@ -26,6 +27,7 @@ interface SummaryRow {
 
 export interface NoteInput {
   title?: string;
+  /** HTML produit par l'éditeur. */
   body?: string;
   folderId?: string | null;
 }
@@ -35,11 +37,13 @@ const TAG_SEP = '\u001f';
 
 /** trim() de SQLite ne retire que les espaces : on ajoute tab, \n et \r. */
 const BLANK_CHARS = 'char(32, 9, 10, 13)';
-const IS_EMPTY_SQL = `trim(notes.title, ${BLANK_CHARS}) = '' AND trim(notes.body, ${BLANK_CHARS}) = ''
+const IS_EMPTY_SQL = `trim(notes.title, ${BLANK_CHARS}) = '' AND trim(notes.body_text, ${BLANK_CHARS}) = ''
   AND NOT EXISTS (SELECT 1 FROM note_images i WHERE i.note_id = notes.id)`;
 
-function buildSearchText(title: string, body: string): string {
-  return normalizeForSearch(`${title}\n${body}`);
+/** Colonnes dérivées du HTML : texte brut et texte de recherche normalisé. */
+function derived(title: string, bodyHtml: string) {
+  const bodyText = htmlToPlainText(bodyHtml);
+  return { bodyText, searchText: normalizeForSearch(`${title}\n${bodyText}`) };
 }
 
 export function createNotesRepo(db: Db, deps: Deps) {
@@ -92,10 +96,11 @@ export function createNotesRepo(db: Db, deps: Deps) {
     const now = deps.now();
     const title = input.title ?? '';
     const body = input.body ?? '';
+    const { bodyText, searchText } = derived(title, body);
     await db.run(
-      `INSERT INTO notes (id, title, body, search_text, folder_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [id, title, body, buildSearchText(title, body), input.folderId ?? null, now, now],
+      `INSERT INTO notes (id, title, body, body_text, search_text, folder_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, title, body, bodyText, searchText, input.folderId ?? null, now, now],
     );
     return (await getById(id))!;
   }
@@ -108,10 +113,12 @@ export function createNotesRepo(db: Db, deps: Deps) {
     const body = patch.body ?? current.body;
     const folderId = patch.folderId !== undefined ? patch.folderId : current.folder_id;
 
+    const { bodyText, searchText } = derived(title, body);
     await db.run(
-      `UPDATE notes SET title = ?, body = ?, search_text = ?, folder_id = ?, updated_at = ?
+      `UPDATE notes SET title = ?, body = ?, body_text = ?, search_text = ?, folder_id = ?,
+              updated_at = ?
        WHERE id = ?`,
-      [title, body, buildSearchText(title, body), folderId, deps.now(), id],
+      [title, body, bodyText, searchText, folderId, deps.now(), id],
     );
     return (await getById(id))!;
   }
@@ -169,7 +176,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
     }
 
     const rows = await db.all<SummaryRow>(
-      `SELECT n.id, n.title, substr(n.body, 1, ${EXCERPT_LENGTH * 2}) AS body,
+      `SELECT n.id, n.title, substr(n.body_text, 1, ${EXCERPT_LENGTH * 2}) AS body_text,
               n.folder_id, n.updated_at,
               (SELECT count(*) FROM note_images i WHERE i.note_id = n.id) AS image_count,
               (SELECT i.file_path FROM note_images i WHERE i.note_id = n.id
@@ -186,7 +193,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
     return rows.map((r) => ({
       id: r.id,
       title: r.title,
-      excerpt: r.body.replace(/\s+/g, ' ').trim().slice(0, EXCERPT_LENGTH),
+      excerpt: r.body_text.replace(/\s+/g, ' ').trim().slice(0, EXCERPT_LENGTH),
       folderId: r.folder_id,
       updatedAt: r.updated_at,
       imageCount: r.image_count,

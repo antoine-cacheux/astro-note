@@ -10,3 +10,16 @@ export function formatNoteDate(timestamp: number, now: number = Date.now()): str
   const base = `${d.getDate()} ${months[d.getMonth()]}`;
   return d.getFullYear() === today.getFullYear() ? base : `${base} ${d.getFullYear()}`;
 }
+
+/** « aujourd'hui », « hier », « il y a 3 jours »… (jours calendaires). */
+export function formatDaysAgo(timestamp: number, now: number = Date.now()): string {
+  const startOfDay = (t: number) => {
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  const days = Math.round((startOfDay(now) - startOfDay(timestamp)) / 86_400_000);
+  if (days <= 0) return "aujourd'hui";
+  if (days === 1) return 'hier';
+  return `il y a ${days} jours`;
+}

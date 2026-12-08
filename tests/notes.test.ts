@@ -1,4 +1,4 @@
-import { migrate } from '../src/db/migrations';
+import { migrate, SCHEMA_VERSION } from '../src/db/migrations';
 import { setup } from './helpers/nodeDb';
 
 describe('migrations', () => {
@@ -6,7 +6,7 @@ describe('migrations', () => {
     const { db } = await setup();
     await migrate(db); // idempotent
     const v = await db.get<{ user_version: number }>('PRAGMA user_version');
-    expect(v?.user_version).toBe(1);
+    expect(v?.user_version).toBe(SCHEMA_VERSION);
     const fk = await db.get<{ foreign_keys: number }>('PRAGMA foreign_keys');
     expect(fk?.foreign_keys).toBe(1);
   });

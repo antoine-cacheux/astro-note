@@ -1,0 +1,50 @@
+/**
+ * Le texte des notes est stocké en HTML (produit par l'éditeur TipTap).
+ * La recherche, les extraits et le test « note vide » utilisent le texte brut.
+ */
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
+
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+    if (code[0] === '#') {
+      const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+      return Number.isFinite(n) ? String.fromCodePoint(n) : match;
+    }
+    return NAMED_ENTITIES[code.toLowerCase()] ?? match;
+  });
+}
+
+/**
+ * Fin(s) de bloc consécutive(s) (ex. « </p></li></ul> ») ou saut de ligne → un « \n ».
+ * Un paragraphe vide (« <p></p> ») reste une ligne vide.
+ */
+const BLOCK_BREAK = /(?:<\/(?:p|h[1-6]|li|blockquote|div|pre|ul|ol)\s*>\s*)+|<br\s*\/?>/gi;
+
+export function htmlToPlainText(html: string): string {
+  return decodeEntities(html.replace(BLOCK_BREAK, '\n').replace(/<[^>]*>/g, ''))
+    .replace(/ /g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** Convertit du texte brut (notes de la V1) en paragraphes HTML. */
+export function plainTextToHtml(text: string): string {
+  if (!text.trim()) return '';
+  return text
+    .split('\n')
+    .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : '<p></p>'))
+    .join('');
+}

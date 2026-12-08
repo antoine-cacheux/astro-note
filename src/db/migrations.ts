@@ -1,11 +1,15 @@
+import { plainTextToHtml } from '../domain/richText';
 import type { Db } from './types';
+
+/** Une migration est un script SQL, ou une fonction pour les conversions de données. */
+export type Migration = string | ((db: Db) => Promise<void>);
 
 /**
  * Chaque entrée est une migration ; son index + 1 est la version du schéma
  * (stockée dans PRAGMA user_version). Ne jamais modifier une migration publiée :
  * en ajouter une nouvelle à la fin.
  */
-export const MIGRATIONS: string[] = [
+export const MIGRATIONS: Migration[] = [
   `
   CREATE TABLE folders (
     id         TEXT PRIMARY KEY NOT NULL,
@@ -48,16 +52,38 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_note_images_note ON note_images(note_id);
   `,
+
+  // v2 : texte riche. `body` devient du HTML ; `body_text` garde le texte brut
+  // (recherche, extraits). Table `settings` (date de dernière sauvegarde…).
+  async (db) => {
+    await db.exec(`
+      ALTER TABLE notes ADD COLUMN body_text TEXT NOT NULL DEFAULT '';
+      CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+    `);
+    const rows = await db.all<{ id: string; body: string }>('SELECT id, body FROM notes');
+    for (const row of rows) {
+      await db.run('UPDATE notes SET body = ?, body_text = ? WHERE id = ?', [
+        plainTextToHtml(row.body),
+        row.body.trim(),
+        row.id,
+      ]);
+    }
+  },
 ];
 
-export async function migrate(db: Db): Promise<void> {
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
+/** Applique les migrations manquantes (jusqu'à `target`, la dernière par défaut). */
+export async function migrate(db: Db, target: number = SCHEMA_VERSION): Promise<void> {
   await db.exec('PRAGMA foreign_keys = ON;');
   const row = await db.get<{ user_version: number }>('PRAGMA user_version');
   const current = row?.user_version ?? 0;
 
-  for (let v = current; v < MIGRATIONS.length; v++) {
+  for (let v = current; v < target; v++) {
     await db.transaction(async () => {
-      await db.exec(MIGRATIONS[v]);
+      const migration = MIGRATIONS[v];
+      if (typeof migration === 'string') await db.exec(migration);
+      else await migration(db);
       await db.exec(`PRAGMA user_version = ${v + 1}`);
     });
   }

@@ -53,6 +53,17 @@ describe('dossiers', () => {
     expect(await repos.folders.list()).toEqual([]);
   });
 
+  it('compte les notes sans dossier et retrouve un dossier par id', async () => {
+    const { repos } = await setup();
+    const f = await repos.folders.create('Travail');
+    await repos.notes.create({ title: 'a', folderId: f.id });
+    await repos.notes.create({ title: 'b' });
+    await repos.notes.create({ title: 'c' });
+    expect(await repos.folders.countUnfiled()).toBe(2);
+    expect(await repos.folders.getById(f.id)).toMatchObject({ name: 'Travail', noteCount: 1 });
+    expect(await repos.folders.getById('nope')).toBeNull();
+  });
+
   it('filtre la liste par dossier, et « sans dossier »', async () => {
     const { repos } = await setup();
     const f = await repos.folders.create('Travail');

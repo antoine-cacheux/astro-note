@@ -3,14 +3,45 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1)
+## Fonctionnalités (V1.1)
 
+- **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
+- **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
+- **Dossiers** : « Sans dossier » et chaque dossier avec son nombre de notes ; ouvrir un
+  dossier liste ses notes, et le bouton + y crée directement une note.
 - Créer, modifier, supprimer une note (titre + texte), avec **sauvegarde automatique**.
+- **Texte mis en forme** : titres (T1–T3), gras, italique, souligné, barré, couleur du texte,
+  surlignage, listes à puces ou numérotées, cases à cocher, citation, annuler/rétablir.
+  La barre de mise en forme apparaît au-dessus du clavier pendant la saisie du texte.
+- **Sauvegarde chiffrée** (Réglages) : export de toutes les notes, dossiers, étiquettes et
+  images dans un fichier `.mesnotes` protégé par mot de passe, à enregistrer sur Google
+  Drive ou ailleurs via le menu de partage ; import en mode « Fusionner » ou « Tout remplacer ».
 - Ajouter des images depuis la **galerie** (plusieurs à la fois) ou l'**appareil photo** ; affichage en vignettes et en plein écran ; suppression par appui long ou depuis la vue plein écran.
 - Classer les notes dans des **dossiers** (un niveau) et leur ajouter des **étiquettes**.
-- Filtrer la liste par dossier, par « Sans dossier » ou par étiquette.
 - **Recherche** par mots-clés dans le titre et le texte : insensible à la casse et aux accents (« ete » trouve « Été »), tous les mots doivent être présents.
-- Écran « Dossiers et étiquettes » : créer, renommer, supprimer. Supprimer un dossier **ne supprime pas** ses notes (elles passent « Sans dossier »).
+- Dossiers et étiquettes : créer, renommer, supprimer (dossiers dans l'onglet Dossiers,
+  étiquettes dans Réglages → Gérer les étiquettes). Supprimer un dossier **ne supprime pas**
+  ses notes (elles passent « Sans dossier »).
+
+## Sauvegarde et restauration
+
+1. Réglages → **Exporter une sauvegarde**, choisir un mot de passe (8 caractères minimum).
+2. Dans le menu de partage, choisir **Drive** (ou Fichiers, une clé USB…).
+3. Sur un nouveau téléphone : Réglages → **Importer une sauvegarde** → choisir le fichier
+   (directement dans Drive) → mot de passe. L'app affiche alors le contenu de la sauvegarde
+   (date, nombre de notes, d'images…) avant de proposer :
+   - **Fusionner** : ajoute les notes absentes, ne supprime rien ;
+   - **Tout remplacer** : restauration à l'identique. Une copie de l'état précédent est
+     gardée sur le téléphone (Réglages → « Annuler le dernier remplacement »), et une
+     sauvegarde sans note ne peut jamais remplacer des notes existantes.
+
+**Le mot de passe est indispensable** : sans lui, la sauvegarde est illisible, y compris
+pour vous. Il n'est conservé nulle part.
+
+Format du fichier : en-tête `MESNOTES`, version, paramètres de dérivation de clé
+**scrypt** (N = 2^15, r = 8, p = 1) et sel aléatoire, puis une archive zip (`manifest.json`,
+`data.json`, `images/`) chiffrée en **AES-256-GCM** (l'en-tête est authentifié). Un fichier
+modifié ou un mauvais mot de passe est détecté, et l'import ne touche alors à rien.
 
 ## Lancer l'application sur Android
 
@@ -85,14 +116,16 @@ Les tests couvrent la création / modification / suppression des notes, les doss
 ```
 src/
 ├─ app/                  écrans (expo-router)
-│  ├─ _layout.tsx        navigation + ouverture de la base
-│  ├─ index.tsx          liste, recherche, filtres
-│  ├─ note/[id].tsx      édition d'une note (id « new » = création paresseuse)
-│  └─ organize.tsx       gestion des dossiers et étiquettes
+│  ├─ _layout.tsx        pile de navigation + ouverture de la base
+│  ├─ (tabs)/            menu du bas : index (Accueil), folders, settings
+│  ├─ folder/[id].tsx    notes d'un dossier (« none » = sans dossier)
+│  ├─ note/[id].tsx      éditeur riche (id « new » = création paresseuse)
+│  └─ tags.tsx           gestion des étiquettes
 ├─ db/                   interface Db, adaptateur expo-sqlite, migrations
-├─ repositories/         logique métier : notes, folders, tags, images
+├─ repositories/         logique métier : notes, folders, tags, images, settings
+├─ backup/               archive zip, chiffrement, export / import (testés)
 ├─ domain/               modèles, normalisation du texte, formats
-├─ services/imageStorage.ts  copie / suppression des fichiers images
+├─ services/             fichiers images, sauvegarde côté téléphone (partage, sélection)
 ├─ data/                 contexte React des dépôts, file d'écriture
 ├─ components/ hooks/ ui/
 tests/                   tests Jest + adaptateur node:sqlite
@@ -106,19 +139,26 @@ La logique métier ne dépend que d'une petite interface `Db` : le même code to
 | Table         | Colonnes principales |
 |---------------|----------------------|
 | `folders`     | `id`, `name` (unique, sans casse), `created_at` |
-| `notes`       | `id`, `title`, `body`, `search_text` (titre + texte normalisés), `folder_id` → folders (SET NULL), `created_at`, `updated_at` |
+| `notes`       | `id`, `title`, `body` (HTML), `body_text` (texte brut), `search_text` (titre + texte normalisés), `folder_id` → folders (SET NULL), `created_at`, `updated_at` |
 | `tags`        | `id`, `name` (unique, sans casse) |
 | `note_tags`   | `note_id` → notes (CASCADE), `tag_id` → tags (CASCADE) |
 | `note_images` | `id`, `note_id` → notes (CASCADE), `file_path` (relatif), `width`, `height`, `position` |
+| `settings`    | `key`, `value` (ex. date du dernier export) |
 
 Version du schéma dans `PRAGMA user_version` ; nouvelles migrations à ajouter à la fin de
 `src/db/migrations.ts`.
 
-## Limites connues de la V1
+## Limites connues
 
-- Texte brut uniquement (pas de mise en forme, de listes à cocher ni de Markdown).
-- Pas de réorganisation des images par glisser-déposer.
-- Pas d'export / import de sauvegarde : désinstaller l'app efface les notes.
+- Pas de réorganisation des images par glisser-déposer ; les images restent sous le titre,
+  pas au milieu du texte.
+- La sauvegarde n'est **pas automatique** : il faut penser à exporter régulièrement
+  (Réglages signale un export de plus de 14 jours). Android ne dit pas à l'app si le
+  fichier a bien été enregistré dans Drive : « Dernier export » indique la création du fichier.
+- L'export et l'import se font en mémoire : avec plusieurs centaines de Mo de photos,
+  un téléphone modeste peut manquer de mémoire.
+- L'éditeur de texte est une page web locale (WebView, sans accès réseau) : son premier
+  affichage prend une fraction de seconde.
 - Sur Android, si le système ferme l'app pendant la prise de photo (mémoire faible),
   la photo peut être perdue (`ImagePicker.getPendingResultAsync` non géré).
 

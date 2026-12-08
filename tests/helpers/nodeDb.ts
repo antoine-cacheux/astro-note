@@ -38,11 +38,11 @@ export function createNodeDb(): Db & { raw: DatabaseSync } {
 }
 
 /** Identifiants séquentiels et horloge contrôlable, pour des tests déterministes. */
-export function createTestDeps(): Deps & { advance: (ms?: number) => void } {
+export function createTestDeps(prefix = 'id'): Deps & { advance: (ms?: number) => void } {
   let id = 0;
   let time = 1_700_000_000_000;
   return {
-    newId: () => `id-${++id}`,
+    newId: () => `${prefix}-${++id}`,
     now: () => time,
     advance: (ms = 1000) => {
       time += ms;
@@ -50,9 +50,10 @@ export function createTestDeps(): Deps & { advance: (ms?: number) => void } {
   };
 }
 
-export async function setup() {
+/** `prefix` : à varier pour simuler deux téléphones aux identifiants distincts. */
+export async function setup(prefix = 'id') {
   const db = createNodeDb();
   await migrate(db);
-  const deps = createTestDeps();
+  const deps = createTestDeps(prefix);
   return { db, deps, repos: createRepos(db, deps) };
 }

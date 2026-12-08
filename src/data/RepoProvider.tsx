@@ -3,14 +3,14 @@ import { SQLiteProvider, useSQLiteContext, type SQLiteDatabase } from 'expo-sqli
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { createExpoDb } from '../db/expoDb';
 import { migrate } from '../db/migrations';
-import type { Deps } from '../db/types';
+import type { Db, Deps } from '../db/types';
 import { createRepos, type Repos } from '../repositories';
 import { deleteOrphanImages } from '../services/imageStorage';
 
 const DB_NAME = 'notes.db';
 const deps: Deps = { newId: randomUUID, now: Date.now };
 
-const ReposContext = createContext<Repos | null>(null);
+const DataContext = createContext<{ db: Db; repos: Repos } | null>(null);
 
 async function initDatabase(sqlite: SQLiteDatabase) {
   await sqlite.execAsync('PRAGMA journal_mode = WAL;');
@@ -24,24 +24,36 @@ async function initDatabase(sqlite: SQLiteDatabase) {
   deleteOrphanImages(await repos.images.allPaths());
 }
 
-function ReposBridge({ children }: { children: ReactNode }) {
+function DataBridge({ children }: { children: ReactNode }) {
   const sqlite = useSQLiteContext();
-  const repos = useMemo(() => createRepos(createExpoDb(sqlite), deps), [sqlite]);
-  return <ReposContext.Provider value={repos}>{children}</ReposContext.Provider>;
+  const value = useMemo(() => {
+    const db = createExpoDb(sqlite);
+    return { db, repos: createRepos(db, deps) };
+  }, [sqlite]);
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 
 export function RepoProvider({ children }: { children: ReactNode }) {
   return (
     <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase}>
-      <ReposBridge>{children}</ReposBridge>
+      <DataBridge>{children}</DataBridge>
     </SQLiteProvider>
   );
 }
 
+function useData() {
+  const data = useContext(DataContext);
+  if (!data) throw new Error('À utiliser dans <RepoProvider>');
+  return data;
+}
+
 export function useRepos(): Repos {
-  const repos = useContext(ReposContext);
-  if (!repos) throw new Error('useRepos doit être utilisé dans <RepoProvider>');
-  return repos;
+  return useData().repos;
+}
+
+/** Accès direct à la base (sauvegarde / restauration). */
+export function useDb(): Db {
+  return useData().db;
 }
 
 export { deps };

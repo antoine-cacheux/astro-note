@@ -1,0 +1,147 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Chip } from '../../components/Chip';
+import { Fab } from '../../components/Fab';
+import { NoteList } from '../../components/NoteList';
+import { useRepos } from '../../data/RepoProvider';
+import { whenWritesIdle } from '../../data/writeQueue';
+import type { Folder, NoteSummary, Tag } from '../../domain/models';
+import { useDebounced } from '../../hooks/useDebounced';
+import { colors, radius, space } from '../../ui/theme';
+
+/** Accueil : recherche, filtres par étiquette, notes les plus récentes en premier. */
+export default function HomeScreen() {
+  const repos = useRepos();
+  const router = useRouter();
+
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounced(search, 250);
+  const [tagId, setTagId] = useState<string | undefined>();
+
+  const [notes, setNotes] = useState<NoteSummary[]>([]);
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const requestId = useRef(0);
+
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    await whenWritesIdle();
+    const [n, f, t] = await Promise.all([
+      repos.notes.list({ tagId, search: debouncedSearch }),
+      repos.folders.list(),
+      repos.tags.list(),
+    ]);
+    if (id !== requestId.current) return; // une requête plus récente a été lancée
+    if (tagId && !t.some((x) => x.id === tagId)) setTagId(undefined);
+    setNotes(n);
+    setFolders(f);
+    setTags(t);
+    setLoaded(true);
+  }, [repos, tagId, debouncedSearch]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load().catch((e) => console.error('Chargement des notes', e));
+    }, [load]),
+  );
+
+  const folderNames = useMemo(() => new Map(folders.map((f) => [f.id, f.name])), [folders]);
+  const query = debouncedSearch.trim();
+  const filtered = !!query || !!tagId;
+
+  const header = (
+    <View>
+      <View style={styles.searchBox}>
+        <MaterialIcons name="search" size={20} color={colors.textMuted} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Rechercher dans les notes"
+          placeholderTextColor={colors.textMuted}
+          style={styles.searchInput}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {!!search && (
+          <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityLabel="Effacer la recherche">
+            <MaterialIcons name="close" size={20} color={colors.textMuted} />
+          </Pressable>
+        )}
+      </View>
+
+      {tags.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+          style={styles.chipsRow}
+          keyboardShouldPersistTaps="handled"
+        >
+          {tags.map((t) => (
+            <Chip
+              key={t.id}
+              label={`#${t.name}`}
+              selected={tagId === t.id}
+              onPress={() => setTagId(tagId === t.id ? undefined : t.id)}
+            />
+          ))}
+        </ScrollView>
+      )}
+
+      {loaded && (notes.length > 0 || filtered) && (
+        <Text style={styles.section}>
+          {filtered ? `Résultats (${notes.length})` : 'Récentes'}
+        </Text>
+      )}
+    </View>
+  );
+
+  return (
+    <View style={styles.screen}>
+      <NoteList
+        notes={notes}
+        loaded={loaded}
+        header={header}
+        folderNameOf={(id) => folderNames.get(id)}
+        emptyText={
+          query
+            ? `Aucune note ne correspond à « ${query} ».`
+            : tagId
+              ? 'Aucune note avec cette étiquette.'
+              : 'Aucune note pour l’instant.\nAppuyez sur + pour en créer une.'
+        }
+      />
+      <Fab onPress={() => router.push({ pathname: '/note/[id]', params: { id: 'new' } })} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    marginTop: space.xs,
+    paddingHorizontal: space.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text },
+  chipsRow: { flexGrow: 0, marginTop: space.sm, marginHorizontal: -space.lg },
+  chips: { gap: space.sm, paddingHorizontal: space.lg },
+  section: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginTop: space.lg,
+    marginBottom: space.sm,
+  },
+});

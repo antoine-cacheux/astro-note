@@ -16,9 +16,10 @@ export default function RootLayout() {
           headerBackButtonDisplayMode: 'minimal',
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Mes notes' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="note/[id]" options={{ title: '' }} />
-        <Stack.Screen name="organize" options={{ title: 'Dossiers et étiquettes' }} />
+        <Stack.Screen name="folder/[id]" options={{ title: '' }} />
+        <Stack.Screen name="tags" options={{ title: 'Étiquettes' }} />
       </Stack>
     </RepoProvider>
   );

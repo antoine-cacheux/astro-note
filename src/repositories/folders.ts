@@ -56,7 +56,17 @@ export function createFoldersRepo(db: Db, deps: Deps) {
     await db.run('DELETE FROM folders WHERE id = ?', [id]);
   }
 
-  return { list, create, rename, remove };
+  /** Nombre de notes rangées dans aucun dossier. */
+  async function countUnfiled(): Promise<number> {
+    const row = await db.get<{ n: number }>('SELECT count(*) AS n FROM notes WHERE folder_id IS NULL');
+    return row?.n ?? 0;
+  }
+
+  async function getById(id: string): Promise<Folder | null> {
+    return (await list()).find((f) => f.id === id) ?? null;
+  }
+
+  return { list, create, rename, remove, countUnfiled, getById };
 }
 
 export type FoldersRepo = ReturnType<typeof createFoldersRepo>;
