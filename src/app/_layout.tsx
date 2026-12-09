@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, View } from 'react-native';
+import { ScreenTitle } from '../components/ScreenTitle';
 import { ThemeBackdrop } from '../components/ThemeBackdrop';
 import { UndoBar } from '../components/UndoBar';
 import { RepoProvider } from '../data/RepoProvider';
@@ -52,11 +53,18 @@ function ThemedStack() {
           </View>
         )}
         screenOptions={{
-          headerTitleStyle: {
-            fontFamily: t.fonts.bold,
-            fontWeight: t.fonts.bold ? undefined : '600',
-            fontSize: t.fonts.scale ? Math.round(18 * t.fonts.scale) : undefined,
-          },
+          headerTitle: ({ children }) => (
+            <ScreenTitle
+              style={{
+                fontFamily: t.fonts.bold,
+                fontWeight: t.fonts.bold ? undefined : '600',
+                fontSize: t.fonts.scale ? Math.round(18 * t.fonts.scale) : 18,
+                color: t.colors.text,
+              }}
+            >
+              {children}
+            </ScreenTitle>
+          ),
           headerStyle: { backgroundColor: t.colors.bg },
           headerTintColor: t.colors.text,
           headerShadowVisible: false,

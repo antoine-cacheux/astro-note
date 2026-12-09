@@ -1,5 +1,5 @@
-import { PIXEL_ART, pixelRuns, THEME_ICON_NAMES, ZONE_ART } from '../src/ui/iconArt';
-import { applyThemeFonts, isThemeId, LCD, THEME_IDS, THEMES } from '../src/ui/theme';
+import { DARK_ART, PIXEL_ART, pixelRuns, THEME_ICON_NAMES } from '../src/ui/iconArt';
+import { applyThemeFonts, DEFAULT_THEME, isThemeId, LCD, resolveThemeId, SABER_RED, THEME_IDS, THEMES } from '../src/ui/theme';
 
 describe('thèmes', () => {
   it('reconnaît les identifiants valides seulement', () => {
@@ -32,7 +32,7 @@ describe('thèmes', () => {
   });
 });
 
-describe('thèmes Pixel et Zone', () => {
+describe('thèmes Pixel et Côté obscur', () => {
   it('Pixel n’utilise que les 4 verts de l’écran, plus la couleur des boutons', () => {
     const allowed = new Set([...Object.values(LCD), THEMES.pixel.colors.accent, THEMES.pixel.colors.accentSoft]);
     const { overlay: _overlay, ...solid } = THEMES.pixel.colors;
@@ -43,13 +43,14 @@ describe('thèmes Pixel et Zone', () => {
     const p = THEMES.pixel;
     expect(applyThemeFonts({ fontSize: 16, lineHeight: 22 }, p)).toEqual({ fontSize: 20, lineHeight: 28, fontFamily: p.fonts.regular });
     expect(applyThemeFonts({ fontSize: 28, fontWeight: '700' }, p)).toEqual({ fontSize: 17, fontFamily: p.fonts.title });
-    // Zone : pas de correction.
-    expect(applyThemeFonts({ fontSize: 16 }, THEMES.zone)).toEqual({ fontSize: 16, fontFamily: THEMES.zone.fonts.regular });
+    // Côté obscur : pas de correction.
+    expect(applyThemeFonts({ fontSize: 16 }, THEMES.galaxy)).toEqual({ fontSize: 16, fontFamily: THEMES.galaxy.fonts.regular });
   });
 
   it('les thèmes à icônes dessinées ont un dessin pour chaque icône', () => {
     for (const name of THEME_ICON_NAMES) {
-      expect(ZONE_ART[name].length).toBeGreaterThan(0);
+      expect(DARK_ART[name].paths.length).toBeGreaterThan(0);
+      for (const p of DARK_ART[name].paths) expect(p.d).not.toMatch(/NaN|undefined/);
       const art = PIXEL_ART[name];
       expect(art).toHaveLength(12);
       for (const row of art) expect(row).toMatch(/^[#o.]{12}$/);
@@ -65,9 +66,24 @@ describe('thèmes Pixel et Zone', () => {
     ]);
   });
 
-  it('le trèfle de radioactivité est un tracé valide', () => {
-    const d = ZONE_ART.home[0].d;
-    expect(d).not.toMatch(/NaN|undefined/);
-    expect(d.match(/M/g)).toHaveLength(4); // 3 pales + le disque central
+  it('Côté obscur : rouge et noir, effets de sabre, icônes lumineuses', () => {
+    const g = THEMES.galaxy;
+    expect(g.name).toBe('Côté obscur');
+    expect(g.colors.accent).toBe(SABER_RED);
+    expect(g.saber?.blade).toBe(SABER_RED);
+    // Les icônes ont toutes au moins une partie lumineuse, sauf la boîte de réception et le +.
+    const glowing = THEME_ICON_NAMES.filter((n) => DARK_ART[n].paths.some((p) => p.glow));
+    expect(glowing).toEqual(['home', 'folders', 'settings', 'trash', 'lock', 'folder', 'newFolder']);
+    // Le réacteur : deux hexagones, six rayons, un cœur.
+    const reactor = DARK_ART.settings.paths;
+    expect(reactor[1].d.match(/M/g)).toHaveLength(6);
+  });
+
+  it('le thème Zone, retiré, devient Côté obscur ; une valeur inconnue donne le thème par défaut', () => {
+    expect(isThemeId('zone')).toBe(false);
+    expect(resolveThemeId('zone')).toBe('galaxy');
+    expect(resolveThemeId('pixel')).toBe('pixel');
+    expect(resolveThemeId('starwars')).toBe(DEFAULT_THEME);
+    expect(resolveThemeId(null)).toBe(DEFAULT_THEME);
   });
 });

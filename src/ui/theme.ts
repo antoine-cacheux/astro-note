@@ -1,6 +1,6 @@
 import type MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
-export type ThemeId = 'classic' | 'kawaii' | 'galaxy' | 'pixel' | 'zone';
+export type ThemeId = 'classic' | 'kawaii' | 'galaxy' | 'pixel';
 type IconName = keyof typeof MaterialIcons.glyphMap;
 
 export interface ThemeColors {
@@ -33,9 +33,9 @@ export interface Theme {
    */
   fonts: { regular?: string; bold?: string; title?: string; scale?: number; titleScale?: number };
   /** Décor dessiné derrière les écrans. */
-  backdrop: 'none' | 'kawaii' | 'stars' | 'pixel' | 'zone';
+  backdrop: 'none' | 'kawaii' | 'pixel' | 'dark';
   /** Icônes : celles de Material (noms ci-dessous) ou un jeu dessiné pour le thème. */
-  iconSet: 'material' | 'pixel' | 'zone';
+  iconSet: 'material' | 'pixel' | 'dark';
   icons: { home: IconName; folders: IconName; settings: IconName; add: IconName };
   /** Épaisseur des bordures (absent = trait fin du système). */
   borderWidth?: number;
@@ -43,8 +43,11 @@ export interface Theme {
   cardShadow?: string;
   /** Police du texte des notes dans l'éditeur (CSS font-family). */
   editorFont?: string;
-  /** Bouton + carré (sinon rond). */
-  squareFab?: boolean;
+  /**
+   * Effets de sabre laser : lame sous l'onglet actif, sur le bord des cartes,
+   * derrière une carte qu'on fait glisser, et au-dessus du bouton + quand on appuie.
+   */
+  saber?: { blade: string; core: string };
   /** Petit symbole ajouté aux grands titres d'écran. */
   titleMark?: string;
   /** Texte affiché quand il n'y a encore aucune note. */
@@ -110,31 +113,37 @@ const kawaii: Theme = {
   emptyText: 'Aucune note pour l’instant… écris la première ! ✿',
 };
 
+/** Rouge des lames et de l'accent du thème Côté obscur. */
+export const SABER_RED = '#FF2A3A';
+
 const galaxy: Theme = {
+  // L'identifiant reste « galaxy » : le thème choisi par l'utilisateur est conservé.
   id: 'galaxy',
-  name: 'Galaxie',
-  description: 'Sombre, étoilé, façon space opera.',
+  name: 'Côté obscur',
+  description: 'Noir et rouge, sabres laser et étoiles.',
   dark: true,
   colors: {
-    bg: '#070914',
-    surface: '#121731',
-    text: '#E7EBFF',
-    textMuted: '#8F97C2',
-    border: '#262E57',
-    accent: '#FFD447',
-    onAccent: '#14100A',
-    accentSoft: '#2B2A1C',
-    danger: '#FF5A6E',
-    chipBg: '#1B2246',
-    overlay: 'rgba(0,0,0,0.6)',
+    bg: '#050507',
+    surface: '#111216',
+    text: '#EDEEF2',
+    textMuted: '#8A8D98',
+    border: '#2A2B31',
+    accent: SABER_RED,
+    onAccent: '#FFFFFF',
+    accentSoft: '#3A0D12',
+    danger: '#FF3B4E',
+    chipBg: '#1A1B20',
+    overlay: 'rgba(0,0,0,0.7)',
   },
-  radius: { sm: 4, md: 6, lg: 10, pill: 999 },
-  fonts: { regular: 'Exo2_400Regular', bold: 'Exo2_600SemiBold', title: 'Orbitron_700Bold' },
-  backdrop: 'stars',
-  iconSet: 'material',
-  icons: { home: 'rocket-launch', folders: 'public', settings: 'tune', add: 'add' },
-  titleMark: ' ✦',
-  emptyText: 'Le journal de bord est vide. Première entrée ?',
+  radius: { sm: 2, md: 4, lg: 6, pill: 999 },
+  fonts: { regular: 'Exo2_400Regular', bold: 'Exo2_600SemiBold', title: 'Oxanium_700Bold' },
+  backdrop: 'dark',
+  iconSet: 'dark',
+  icons: { home: 'flare', folders: 'view-in-ar', settings: 'hexagon', add: 'add' },
+  borderWidth: 1,
+  cardShadow: '0px 0px 12px rgba(255,42,58,0.10)',
+  saber: { blade: SABER_RED, core: '#FFE3E5' },
+  emptyText: 'Aucune transmission. Ouvre un nouveau rapport avec +.',
 };
 
 /** Les 4 tons de vert d'un écran LCD de console portable des années 90. */
@@ -173,52 +182,25 @@ const pixel: Theme = {
   borderWidth: 2,
   cardShadow: `4px 4px 0px ${LCD.dark}`,
   editorFont: 'monospace',
-  squareFab: false,
   titleMark: ' ▶',
   emptyText: 'APPUIE SUR + POUR COMMENCER',
 };
 
-const zone: Theme = {
-  id: 'zone',
-  name: 'Zone',
-  description: 'Matériel soviétique rouillé, crasse et radiations.',
-  dark: true,
-  colors: {
-    bg: '#16150F',
-    surface: '#25231A',
-    text: '#D9CFA8',
-    textMuted: '#8C8468',
-    border: '#4A4430',
-    accent: '#D9A21B',
-    onAccent: '#16150F',
-    accentSoft: '#3A3016',
-    danger: '#B8482B',
-    chipBg: '#2E2B20',
-    overlay: 'rgba(0,0,0,0.65)',
-  },
-  radius: { sm: 2, md: 3, lg: 4, pill: 3 },
-  fonts: {
-    regular: 'ShareTechMono_400Regular',
-    bold: 'ShareTechMono_400Regular',
-    title: 'BlackOpsOne_400Regular',
-  },
-  backdrop: 'zone',
-  iconSet: 'zone',
-  icons: { home: 'warning', folders: 'inventory-2', settings: 'build', add: 'add' },
-  borderWidth: 1,
-  cardShadow: '0px 2px 0px #0A0906',
-  editorFont: 'monospace',
-  squareFab: true,
-  titleMark: ' ☢',
-  emptyText: 'Rien à signaler, stalker. Ouvre un nouveau rapport avec +.',
-};
-
-export const THEMES: Record<ThemeId, Theme> = { classic, kawaii, galaxy, pixel, zone };
-export const THEME_IDS: ThemeId[] = ['classic', 'kawaii', 'galaxy', 'pixel', 'zone'];
+export const THEMES: Record<ThemeId, Theme> = { classic, kawaii, galaxy, pixel };
+export const THEME_IDS: ThemeId[] = ['classic', 'kawaii', 'galaxy', 'pixel'];
 export const DEFAULT_THEME: ThemeId = 'classic';
 
 export function isThemeId(value: unknown): value is ThemeId {
   return typeof value === 'string' && value in THEMES;
+}
+
+/**
+ * Thème enregistré → thème à afficher. L'ancien thème « Zone » (retiré en V1.8)
+ * devient « Côté obscur » ; une valeur inconnue donne le thème par défaut.
+ */
+export function resolveThemeId(value: unknown): ThemeId {
+  if (value === 'zone') return 'galaxy';
+  return isThemeId(value) ? value : DEFAULT_THEME;
 }
 
 type Style = Record<string, unknown>;

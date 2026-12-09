@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { memo } from 'react';
-import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
-import { PIXEL_ART, pixelRuns, ZONE_ART, ZONE_SCRATCHES, type ThemeIconName } from '../ui/iconArt';
+import Svg, { G, Path } from 'react-native-svg';
+import { DARK_ART, PIXEL_ART, pixelRuns, type ThemeIconName } from '../ui/iconArt';
 import type { Theme } from '../ui/theme';
 import { useTheme } from '../ui/ThemeProvider';
 
@@ -51,20 +51,18 @@ const PixelIcon = memo(function PixelIcon({ name, size, color }: { name: ThemeIc
   );
 });
 
-const ZoneIcon = memo(function ZoneIcon({ name, size, color }: { name: ThemeIconName; size: number; color: string }) {
+const DarkIcon = memo(function DarkIcon({ name, size, color }: { name: ThemeIconName; size: number; color: string }) {
+  const { paths, rotate } = DARK_ART[name];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Defs>
-        <Mask id="wear" x="0" y="0" width="24" height="24" maskUnits="userSpaceOnUse">
-          <Rect x="0" y="0" width="24" height="24" fill="#fff" />
-          {ZONE_SCRATCHES.map((d, i) => (
-            <Path key={i} d={d} stroke="#000" strokeWidth={0.9} strokeLinecap="round" />
-          ))}
-        </Mask>
-      </Defs>
-      <G mask="url(#wear)">
-        {ZONE_ART[name].map((p, i) => (
-          <Path key={i} d={p.d} fill={color} fillRule={p.evenOdd ? 'evenodd' : 'nonzero'} />
+      <G rotation={rotate ?? 0} origin="12, 12">
+        {paths.map((p, i) => (
+          <G key={i}>
+            {/* Halo des parties lumineuses : le même tracé, élargi et transparent. */}
+            {p.glow && <Path d={p.d} fill="none" stroke={color} strokeWidth={3.2} strokeLinejoin="round" opacity={0.18} />}
+            {p.glow && <Path d={p.d} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" opacity={0.35} />}
+            <Path d={p.d} fill={color} fillRule={p.evenOdd ? 'evenodd' : 'nonzero'} />
+          </G>
         ))}
       </G>
     </Svg>
@@ -72,7 +70,7 @@ const ZoneIcon = memo(function ZoneIcon({ name, size, color }: { name: ThemeIcon
 });
 
 /**
- * Icône qui suit le thème : dessin pixel pour « Pixel », matériel usé pour « Zone »,
+ * Icône qui suit le thème : dessin pixel pour « Pixel », matériel lumineux pour « Côté obscur »,
  * icône Material pour les autres thèmes.
  */
 export function ThemeIcon({ name, size = 24, color }: { name: ThemeIconName; size?: number; color: string }) {
@@ -83,6 +81,6 @@ export function ThemeIcon({ name, size = 24, color }: { name: ThemeIconName; siz
 /** Même chose pour un thème donné (aperçus du choix de thème). */
 export function ThemeIconFor({ theme, name, size = 24, color }: { theme: Theme; name: ThemeIconName; size?: number; color: string }) {
   if (theme.iconSet === 'pixel') return <PixelIcon name={name} size={size} color={color} />;
-  if (theme.iconSet === 'zone') return <ZoneIcon name={name} size={size} color={color} />;
+  if (theme.iconSet === 'dark') return <DarkIcon name={name} size={size} color={color} />;
   return <MaterialIcons name={materialName(name, theme)} size={size} color={color} />;
 }

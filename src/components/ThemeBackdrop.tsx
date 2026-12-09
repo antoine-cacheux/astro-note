@@ -13,20 +13,6 @@ function seeded(seed: number) {
   };
 }
 
-const STARS = (() => {
-  const rand = seeded(42);
-  return Array.from({ length: 90 }, () => {
-    const big = rand() > 0.9;
-    return {
-      left: `${rand() * 100}%` as const,
-      top: `${rand() * 100}%` as const,
-      size: big ? 2.5 + rand() * 1.5 : 1 + rand() * 1.2,
-      opacity: 0.35 + rand() * 0.65,
-      big,
-    };
-  });
-})();
-
 const KAWAII_SYMBOLS = ['♡', '✿', '✦', '☁', '♡', '✧'];
 const SPRINKLES = (() => {
   const rand = seeded(7);
@@ -79,38 +65,6 @@ const PIXEL_DECOR = (() => {
   return { dark: squares(dark, cell), light: squares(light, cell), grid };
 })();
 
-/** Zone : crasse, rouille, rayures, tampons à moitié effacés. */
-const ZONE_DECOR = (() => {
-  const rand = seeded(1986);
-  const stains = Array.from({ length: 9 }, (_, i) => ({
-    cx: rand() * W,
-    cy: rand() * H,
-    rx: 60 + rand() * 120,
-    ry: 40 + rand() * 90,
-    rust: i % 3 === 0,
-  }));
-  let scratches = '';
-  for (let i = 0; i < 26; i++) {
-    const x = rand() * W;
-    const y = rand() * H;
-    const len = 20 + rand() * 90;
-    const a = -0.5 + rand() * 0.5;
-    scratches += `M${x.toFixed(1)} ${y.toFixed(1)}l${(len * Math.cos(a)).toFixed(1)} ${(len * Math.sin(a)).toFixed(1)}`;
-  }
-  const specks: { x: number; y: number }[] = [];
-  for (let i = 0; i < 260; i++) specks.push({ x: Math.round(rand() * W), y: Math.round(rand() * H) });
-  // Bande de hachures jaune et noir en bas de l'écran.
-  let hazard = '';
-  for (let x = -40; x < W + 40; x += 28) hazard += `M${x} ${H}l14 0l26 -26l-14 0z`;
-  return { stains, scratches, specks: squares(specks, 2), hazard };
-})();
-
-const STAMPS = [
-  { text: 'ЗОНА', top: '18%', left: '52%', rotate: '-14deg', size: 54 },
-  { text: 'ОПАСНО', top: '57%', left: '6%', rotate: '9deg', size: 34 },
-  { text: 'СЕКТОР 4', top: '80%', left: '48%', rotate: '-6deg', size: 22 },
-] as const;
-
 function PixelBackdrop() {
   return (
     <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
@@ -121,45 +75,71 @@ function PixelBackdrop() {
   );
 }
 
-function ZoneBackdrop({ font, accent }: { font?: string; accent: string }) {
+/**
+ * Côté obscur : étoiles blanches et rouges, nébuleuse rouge sombre, panneaux de
+ * coque en traits fins et deux lames rouges croisées, très estompées.
+ */
+const DARK_DECOR = (() => {
+  const rand = seeded(1977);
+  let white = '';
+  let red = '';
+  const bright: { x: number; y: number; red: boolean }[] = [];
+  for (let i = 0; i < 110; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const r = 0.5 + rand() * 0.7;
+    const dot = `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0Z`;
+    if (rand() < 0.25) red += dot;
+    else white += dot;
+    if (rand() > 0.93) bright.push({ x, y, red: rand() < 0.5 });
+  }
+  // Panneaux de coque : longues lignes et jointures.
+  let hull = '';
+  for (const y of [140, 330, 520, 700]) {
+    hull += `M0 ${y}H${W}`;
+    for (let x = 30 + rand() * 60; x < W; x += 70 + rand() * 90) hull += `M${x.toFixed(0)} ${y}v${(40 + rand() * 60).toFixed(0)}`;
+  }
+  return { white, red, bright, hull };
+})();
+
+/** Une lame de sabre : halo large, halo serré, cœur clair ; poignée sombre au bout. */
+function Saber({ hilt, tip, color, core }: { hilt: [number, number, number, number]; tip: [number, number]; color: string; core: string }) {
+  const [hx1, hy1, hx2, hy2] = hilt;
+  const blade = `M${hx2} ${hy2}L${tip[0]} ${tip[1]}`;
   return (
     <>
-      <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
-        <Defs>
-          <RadialGradient id="grime" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#000" stopOpacity={0.55} />
-            <Stop offset="1" stopColor="#000" stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="rust" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#7A3B17" stopOpacity={0.3} />
-            <Stop offset="1" stopColor="#7A3B17" stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        {ZONE_DECOR.stains.map((s, i) => (
-          <Ellipse key={i} cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry} fill={s.rust ? 'url(#rust)' : 'url(#grime)'} />
-        ))}
-        <Path d={ZONE_DECOR.scratches} stroke="#D9CFA8" strokeWidth={0.6} opacity={0.07} />
-        <Path d={ZONE_DECOR.specks} fill="#8C5A2B" opacity={0.35} />
-        <Path d={ZONE_DECOR.hazard} fill={accent} opacity={0.16} />
-      </Svg>
-      {STAMPS.map((s) => (
-        <View
-          key={s.text}
-          style={{
-            position: 'absolute',
-            top: s.top,
-            left: s.left,
-            transform: [{ rotate: s.rotate }],
-            borderWidth: 3,
-            borderColor: '#B8482B',
-            paddingHorizontal: 8,
-            opacity: 0.08,
-          }}
-        >
-          <Text style={{ fontFamily: font, fontSize: s.size, color: '#B8482B', letterSpacing: 2 }}>{s.text}</Text>
-        </View>
-      ))}
+      <Path d={blade} stroke={color} strokeWidth={22} strokeLinecap="round" opacity={0.05} />
+      <Path d={blade} stroke={color} strokeWidth={9} strokeLinecap="round" opacity={0.09} />
+      <Path d={blade} stroke={core} strokeWidth={2.4} strokeLinecap="round" opacity={0.2} />
+      <Path d={`M${hx1} ${hy1}L${hx2} ${hy2}`} stroke="#3A3B42" strokeWidth={6} strokeLinecap="round" opacity={0.55} />
     </>
+  );
+}
+
+function DarkBackdrop({ blade, core }: { blade: string; core: string }) {
+  return (
+    <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+      <Defs>
+        <RadialGradient id="nebula" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor="#8B0010" stopOpacity={0.38} />
+          <Stop offset="1" stopColor="#8B0010" stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id="glow" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={blade} stopOpacity={0.7} />
+          <Stop offset="1" stopColor={blade} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Ellipse cx={80} cy={H - 40} rx={330} ry={240} fill="url(#nebula)" />
+      <Ellipse cx={W - 30} cy={90} rx={170} ry={120} fill="url(#nebula)" opacity={0.6} />
+      <Path d={DARK_DECOR.hull} stroke="#FFFFFF" strokeWidth={0.6} opacity={0.035} />
+      <Path d={DARK_DECOR.white} fill="#FFFFFF" opacity={0.55} />
+      <Path d={DARK_DECOR.red} fill={blade} opacity={0.7} />
+      {DARK_DECOR.bright.map((b, i) => (
+        <Ellipse key={i} cx={b.x} cy={b.y} rx={5} ry={5} fill="url(#glow)" opacity={b.red ? 1 : 0.4} />
+      ))}
+      <Saber hilt={[62, 868, 96, 834]} tip={[318, 612]} color={blade} core={core} />
+      <Saber hilt={[338, 868, 304, 834]} tip={[82, 612]} color={blade} core={core} />
+    </Svg>
   );
 }
 
@@ -176,33 +156,10 @@ export const ThemeBackdrop = memo(function ThemeBackdrop() {
     );
   }
 
-  if (theme.backdrop === 'zone') {
+  if (theme.backdrop === 'dark' && theme.saber) {
     return (
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <ZoneBackdrop font={theme.fonts.title} accent={theme.colors.accent} />
-      </View>
-    );
-  }
-
-  if (theme.backdrop === 'stars') {
-    return (
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        {STARS.map((s, i) => (
-          <View
-            key={i}
-            style={{
-              position: 'absolute',
-              left: s.left,
-              top: s.top,
-              width: s.size,
-              height: s.size,
-              borderRadius: s.size,
-              opacity: s.opacity,
-              backgroundColor: s.big ? '#FFF6D6' : '#FFFFFF',
-              boxShadow: s.big ? '0 0 6px 1px rgba(255,236,170,0.8)' : undefined,
-            }}
-          />
-        ))}
+        <DarkBackdrop blade={theme.saber.blade} core={theme.saber.core} />
       </View>
     );
   }

@@ -23,6 +23,7 @@ signé sur le téléphone de l'utilisateur.
 | V1.5 | Corbeille 30 jours (Coffre compris), glisser pour supprimer, transitions d'écran sans superposition |
 | V1.6 | Photos réduites à 2048 px à l'import, aperçu immédiat du texte à l'ouverture d'une note, bandeau « Annuler » après suppression, clavier qui ne cache plus le bouton du Coffre |
 | V1.7 | Thèmes *Pixel* (LCD vert 4 tons) et *Zone* (soviétique rouillé) : icônes dessinées en SVG (`src/ui/iconArt.ts`, `ThemeIcon`), décors SVG, 4 polices OFL ; ajout de `react-native-svg` |
+| V1.8 | *Galaxie* devient *Côté obscur* (id `galaxy` conservé) : noir et rouge, effets de sabre (`theme.saber`), icônes lumineuses, police Oxanium. *Zone* retiré (`resolveThemeId` : `zone` → `galaxy`). Titres d'en-tête via `ScreenTitle` (plus de « Réglag… ») |
 
 ## Choix faits avec l'utilisateur (ne pas les remettre en cause sans lui demander)
 
