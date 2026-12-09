@@ -20,6 +20,8 @@ export interface NoteSource {
   remove(id: string): Promise<string[]>;
   /** Met la note à la corbeille (restaurable pendant 30 jours). */
   trash(id: string): Promise<void>;
+  /** Sort la note de la corbeille. */
+  restore(id: string): Promise<void>;
   isEmpty(id: string): Promise<boolean>;
   addTag(id: string, name: string): Promise<void>;
   removeTag(id: string, tagId: string): Promise<void>;
@@ -44,6 +46,7 @@ export function useNoteSource(vaultMode: boolean): NoteSource {
         update: (id, patch) => repos.notes.update(id, patch),
         remove: (id) => repos.notes.remove(id),
         trash: (id) => repos.notes.trash(id),
+        restore: (id) => repos.notes.restore(id),
         isEmpty: (id) => repos.notes.isEmpty(id),
         async addTag(id, name) {
           const tag = await repos.tags.getOrCreate(name);
@@ -63,6 +66,7 @@ export function useNoteSource(vaultMode: boolean): NoteSource {
       update: (id, patch) => vault.update(id, patch),
       remove: (id) => vault.remove(id),
       trash: (id) => vault.trash(id),
+      restore: (id) => vault.restore(id),
       isEmpty: (id) => vault.isEmpty(id),
       addTag: (id, name) => vault.addTag(id, name),
       removeTag: (id, name) => vault.removeTag(id, name),

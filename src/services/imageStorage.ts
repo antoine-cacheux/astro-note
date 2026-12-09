@@ -1,4 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { planImage } from '../domain/imageSize';
 
 /**
  * Les images sont copiées dans le dossier privé de l'app (documents/images).
@@ -34,13 +36,7 @@ export function imageCachePolicy(relativePath: string): 'memory' | 'disk' {
  */
 export async function importVaultImage(sourceUri: string, id: string): Promise<string> {
   const path = await importImage(sourceUri, id, 'vault-open');
-  if (sourceUri.startsWith(Paths.cache.uri)) {
-    try {
-      new File(sourceUri).delete();
-    } catch (e) {
-      console.warn('Copie temporaire non effacée', e);
-    }
-  }
+  if (sourceUri.startsWith(Paths.cache.uri)) deleteTemporary(sourceUri);
   return path;
 }
 
@@ -55,11 +51,49 @@ export function imageUri(relativePath: string): string {
  * ensuite être chiffrée, voir vault.sealOpenFile).
  */
 export async function importImage(sourceUri: string, id: string, dir = IMAGES_DIR): Promise<string> {
-  const name = `${id}.${extensionOf(sourceUri)}`;
-  const target = new Directory(Paths.document, dir);
-  if (!target.exists) target.create({ intermediates: true });
-  await new File(sourceUri).copy(new File(target, name));
-  return `${dir}/${name}`;
+  const prepared = await shrinkImage(sourceUri);
+  try {
+    const name = `${id}.${prepared.extension}`;
+    const target = new Directory(Paths.document, dir);
+    if (!target.exists) target.create({ intermediates: true });
+    await new File(prepared.uri).copy(new File(target, name));
+    return `${dir}/${name}`;
+  } finally {
+    // Copie réduite temporaire (cache de l'app) : effacée, surtout pour le Coffre.
+    if (prepared.uri !== sourceUri) deleteTemporary(prepared.uri);
+  }
+}
+
+/**
+ * Réduit une photo trop grande (plus grand côté ramené à 2048 px) : une photo
+ * d'appareil passe de 3-5 Mo à quelques centaines de Ko, sans différence
+ * visible sur un téléphone. En cas d'échec, l'image d'origine est gardée.
+ */
+async function shrinkImage(uri: string): Promise<{ uri: string; extension: string }> {
+  const extension = extensionOf(uri);
+  try {
+    const original = await ImageManipulator.manipulate(uri).renderAsync();
+    const plan = planImage(original.width, original.height, extension);
+    if (plan.kind === 'keep') return { uri, extension };
+    const context = ImageManipulator.manipulate(uri);
+    if (plan.width !== original.width) context.resize({ width: plan.width, height: plan.height });
+    const image = await context.renderAsync();
+    const png = plan.format === 'png';
+    const saved = await image.saveAsync({ compress: 0.85, format: png ? SaveFormat.PNG : SaveFormat.JPEG });
+    return { uri: saved.uri, extension: png ? 'png' : 'jpg' };
+  } catch (e) {
+    console.warn('Réduction de la photo impossible, image gardée telle quelle', e);
+    return { uri, extension };
+  }
+}
+
+function deleteTemporary(uri: string): void {
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch (e) {
+    console.warn('Copie temporaire non effacée', e);
+  }
 }
 
 /** Efface un dossier du stockage privé de l'app (ex. images déchiffrées du Coffre). */

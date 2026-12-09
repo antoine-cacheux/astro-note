@@ -21,6 +21,7 @@ signé sur le téléphone de l'utilisateur.
 | V1.3 | Nom « Astro Note » et icône, widget Android, APK signé, corrections d'une revue de code |
 | V1.4 | Coffre : notes chiffrées (code du Coffre + empreinte), fermeture automatique, sauvegarde du Coffre chiffré |
 | V1.5 | Corbeille 30 jours (Coffre compris), glisser pour supprimer, transitions d'écran sans superposition |
+| V1.6 | Photos réduites à 2048 px à l'import, aperçu immédiat du texte à l'ouverture d'une note, bandeau « Annuler » après suppression, clavier qui ne cache plus le bouton du Coffre |
 
 ## Choix faits avec l'utilisateur (ne pas les remettre en cause sans lui demander)
 

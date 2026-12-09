@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, View } from 'react-native';
 import { ThemeBackdrop } from '../components/ThemeBackdrop';
+import { UndoBar } from '../components/UndoBar';
 import { RepoProvider } from '../data/RepoProvider';
 import { ThemeProvider, useTheme } from '../ui/ThemeProvider';
 import { startVaultAutoLock } from '../vault/session';
@@ -66,6 +67,7 @@ function ThemedStack() {
         <Stack.Screen name="vault" options={{ title: 'Coffre' }} />
         <Stack.Screen name="trash" options={{ title: 'Corbeille' }} />
       </Stack>
+      <UndoBar />
     </View>
   );
 }

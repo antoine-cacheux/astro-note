@@ -15,7 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackgroundPicker } from '../../components/BackgroundPicker';
@@ -32,7 +32,8 @@ import { ImageActionsSheet, type ImageAction } from '../../components/ImageActio
 import { ImageCropper } from '../../components/ImageCropper';
 import { ImageViewer } from '../../components/ImageViewer';
 import { NameDialog } from '../../components/NameDialog';
-import { VaultAccess } from '../../components/VaultAccess';
+import { showUndo } from '../../components/UndoBar';
+import { VaultAccessScreen } from '../../components/VaultAccess';
 import { VaultUnlockModal } from '../../components/VaultUnlockModal';
 import { useNoteSource, type NoteSource } from '../../data/noteSource';
 import { useRepos, useVault } from '../../data/RepoProvider';
@@ -120,12 +121,10 @@ export default function NoteScreen() {
   const open = useVaultOpen();
   if (vaultMode && !open) {
     return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <>
         <Stack.Screen options={{ title: '' }} />
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
-          <VaultAccess />
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <VaultAccessScreen />
+      </>
     );
   }
   return <NoteLoader key={`${params.id}-${vaultMode}`} vaultMode={vaultMode} />;
@@ -237,6 +236,29 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
     bridgeExtensions: extensions,
   });
   const editorState = useBridgeState(editor);
+
+  // Aperçu immédiat : l'éditeur (une page web) met un instant à démarrer. En
+  // attendant, le texte de la note est affiché tel quel, puis s'efface en
+  // fondu quand l'éditeur est prêt (au plus tard après 1,5 s).
+  const [webLoaded, setWebLoaded] = useState(false);
+  const [previewGone, setPreviewGone] = useState(false);
+  const [previewOpacity] = useState(() => new Animated.Value(1));
+  const [previewText] = useState(() => htmlToPlainText(initial.body).slice(0, 3000));
+  const editorReady = webLoaded && editorState.isReady;
+  useEffect(() => {
+    if (previewGone) return;
+    const hide = () =>
+      Animated.timing(previewOpacity, { toValue: 0, duration: 150, useNativeDriver: true }).start(() =>
+        setPreviewGone(true),
+      );
+    if (editorReady) {
+      // Une image de rendu pour laisser la page web se dessiner avant le fondu.
+      const frame = requestAnimationFrame(hide);
+      return () => cancelAnimationFrame(frame);
+    }
+    const fallback = setTimeout(hide, 1500);
+    return () => clearTimeout(fallback);
+  }, [editorReady, previewGone, previewOpacity]);
   const html = useEditorContent(editor, { type: 'html', debounceInterval: 150 });
 
   const runImageCommand = useCallback(
@@ -624,6 +646,10 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
               files.forEach(deleteImageFile);
             } else {
               await source.trash(id);
+              showUndo('Note mise à la corbeille', async () => {
+                await enqueueWrite(() => source.restore(id));
+                if (!source.vault) refreshNoteWidgets();
+              });
             }
           });
           if (!source.vault) refreshNoteWidgets();
@@ -725,8 +751,21 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
           onLoad={() => {
             editor.webviewRef.current?.injectJavaScript(EDITOR_IMAGE_SCRIPT);
             editor.webviewRef.current?.injectJavaScript(noteTextScript(noteTextColors(t, lightNote)));
+            setWebLoaded(true);
           }}
         />
+        {!previewGone && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              styles.preview,
+              { opacity: previewOpacity, backgroundColor: meta.bgImage ? 'transparent' : background },
+            ]}
+          >
+            <Text style={[styles.previewText, { color: ink }]}>{previewText}</Text>
+          </Animated.View>
+        )}
       </View>
 
       {editingBody ? (
@@ -838,6 +877,8 @@ const useStyles = createStyles((t) => ({
   title: { fontSize: 24, fontWeight: '700', color: t.colors.text, paddingVertical: space.sm },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
   editor: { flex: 1 },
+  preview: { paddingHorizontal: 16, paddingTop: 4, overflow: 'hidden' },
+  previewText: { fontSize: 16, lineHeight: 24 },
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',

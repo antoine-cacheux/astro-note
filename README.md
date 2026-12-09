@@ -3,7 +3,7 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.5)
+## Fonctionnalités (V1.6)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
@@ -14,7 +14,10 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   droite fait apparaître une poubelle ; il faut aller jusqu'au bout, puis confirmer.
 - **Corbeille** (Dossiers → Corbeille ; Coffre → icône poubelle pour la corbeille du Coffre) :
   les notes supprimées y restent 30 jours (restaurer, supprimer définitivement, vider), puis
-  sont effacées au démarrage suivant. Elles sont incluses dans les sauvegardes.
+  sont effacées au démarrage suivant. Elles sont incluses dans les sauvegardes. Après une
+  suppression, un bandeau « Annuler » permet de la défaire pendant 5 secondes.
+- **Photos allégées** : à l'ajout, une photo est ramenée à 2048 px sur son plus grand côté
+  (quelques centaines de Ko au lieu de plusieurs Mo), sans différence visible à l'écran.
 - **Texte mis en forme** : titres (T1–T3), gras, italique, souligné, barré, couleur du texte,
   surlignage, listes à puces ou numérotées, cases à cocher, citation, annuler/rétablir.
   La barre de mise en forme apparaît au-dessus du clavier pendant la saisie du texte.

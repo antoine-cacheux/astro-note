@@ -1,10 +1,12 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Chip } from '../../components/Chip';
 import { Fab } from '../../components/Fab';
 import { NoteList } from '../../components/NoteList';
+import { showUndo } from '../../components/UndoBar';
+import { onNotesChanged } from '../../data/changes';
 import { useRepos } from '../../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
 import type { Folder, NoteSummary, Tag } from '../../domain/models';
@@ -51,6 +53,7 @@ export default function HomeScreen() {
       load().catch((e) => console.error('Chargement des notes', e));
     }, [load]),
   );
+  useEffect(() => onNotesChanged(() => load().catch((e) => console.error('Chargement des notes', e))), [load]);
 
   const folderNames = useMemo(() => new Map(folders.map((f) => [f.id, f.name])), [folders]);
   const query = debouncedSearch.trim();
@@ -113,6 +116,10 @@ export default function HomeScreen() {
         onTrash={async (n) => {
           await enqueueWrite(() => repos.notes.trash(n.id));
           refreshNoteWidgets();
+          showUndo('Note mise à la corbeille', async () => {
+            await enqueueWrite(() => repos.notes.restore(n.id));
+            refreshNoteWidgets();
+          });
           await load();
         }}
         emptyText={

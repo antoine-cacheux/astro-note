@@ -1,9 +1,10 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRepos, useVault } from '../data/RepoProvider';
 import { enqueueWrite } from '../data/writeQueue';
 import { ValidationError } from '../domain/models';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import { space } from '../ui/theme';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
 import {
@@ -292,3 +293,27 @@ const useStyles = createStyles((t) => ({
   secondary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingVertical: space.sm },
   secondaryText: { color: t.colors.accent, fontSize: 15, fontWeight: '600' },
 }));
+
+/**
+ * Écran plein de création / ouverture du Coffre. Le clavier ne cache jamais le
+ * bouton : le contenu est décalé de sa hauteur et défile jusqu'en bas (sur
+ * Android bord à bord, KeyboardAvoidingView ne suffit pas).
+ */
+export function VaultAccessScreen() {
+  const keyboard = useKeyboardHeight();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (keyboard === 0) return;
+    const timer = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+    return () => clearTimeout(timer);
+  }, [keyboard]);
+  return (
+    <ScrollView
+      ref={scroll}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingBottom: keyboard }}
+    >
+      <VaultAccess />
+    </ScrollView>
+  );
+}

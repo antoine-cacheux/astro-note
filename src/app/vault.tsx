@@ -1,12 +1,14 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip } from '../components/Chip';
 import { Fab } from '../components/Fab';
 import { NoteList } from '../components/NoteList';
-import { VaultAccess } from '../components/VaultAccess';
+import { showUndo } from '../components/UndoBar';
+import { onNotesChanged } from '../data/changes';
+import { VaultAccessScreen } from '../components/VaultAccess';
 import { useVault } from '../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../data/writeQueue';
 import type { NoteSummary } from '../domain/models';
@@ -46,11 +48,7 @@ export default function VaultScreen() {
       {open ? (
         <VaultNotes />
       ) : (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
-            <VaultAccess />
-          </ScrollView>
-        </KeyboardAvoidingView>
+        <VaultAccessScreen />
       )}
     </>
   );
@@ -88,6 +86,7 @@ function VaultNotes() {
       load().catch((e) => console.error('Chargement du Coffre', e));
     }, [load]),
   );
+  useEffect(() => onNotesChanged(() => load().catch((e) => console.error('Chargement du Coffre', e))), [load]);
 
   const query = debouncedSearch.trim();
   const header = (
@@ -136,6 +135,7 @@ function VaultNotes() {
         notes={notes}
         onTrash={async (n) => {
           await enqueueWrite(() => vault.trash(n.id));
+          showUndo('Note mise à la corbeille', () => enqueueWrite(() => vault.restore(n.id)));
           await load();
         }}
         loaded={loaded}

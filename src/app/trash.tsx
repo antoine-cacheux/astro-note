@@ -1,10 +1,10 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NoteCard } from '../components/NoteCard';
-import { VaultAccess } from '../components/VaultAccess';
+import { VaultAccessScreen } from '../components/VaultAccess';
 import { useRepos, useVault } from '../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../data/writeQueue';
 import { TRASH_RETENTION_DAYS, trashDaysLeft, type Folder, type NoteSummary } from '../domain/models';
@@ -26,11 +26,7 @@ export default function TrashScreen() {
     return (
       <>
         <Stack.Screen options={{ title: 'Corbeille du Coffre' }} />
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
-            <VaultAccess />
-          </ScrollView>
-        </KeyboardAvoidingView>
+        <VaultAccessScreen />
       </>
     );
   }
@@ -94,7 +90,8 @@ function TrashList({ inVault }: { inVault: boolean }) {
 
   function openActions(note: NoteSummary) {
     const name = `« ${note.title || 'Sans titre'} »`;
-    Alert.alert(name, undefined, [
+    const days = trashDaysLeft(note.deletedAt ?? now, now);
+    Alert.alert(name, days <= 1 ? 'Effacée dans moins d’un jour.' : `Effacée dans ${days} jours.`, [
       { text: 'Annuler', style: 'cancel' },
       {
         text: 'Supprimer définitivement',

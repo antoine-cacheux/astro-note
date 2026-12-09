@@ -1,12 +1,14 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fab } from '../../components/Fab';
 import { openFolderMenu } from '../../components/folderActions';
 import { NameDialog } from '../../components/NameDialog';
 import { NoteList } from '../../components/NoteList';
+import { showUndo } from '../../components/UndoBar';
+import { onNotesChanged } from '../../data/changes';
 import { useRepos } from '../../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
 import type { Folder, NoteSummary } from '../../domain/models';
@@ -50,6 +52,7 @@ export default function FolderScreen() {
       load().catch((e) => console.error(e));
     }, [load]),
   );
+  useEffect(() => onNotesChanged(() => load().catch((e) => console.error(e))), [load]);
 
   return (
     <View style={styles.screen}>
@@ -84,6 +87,10 @@ export default function FolderScreen() {
         onTrash={async (n) => {
           await enqueueWrite(() => repos.notes.trash(n.id));
           refreshNoteWidgets();
+          showUndo('Note mise à la corbeille', async () => {
+            await enqueueWrite(() => repos.notes.restore(n.id));
+            refreshNoteWidgets();
+          });
           await load();
         }}
         emptyText={unfiled ? 'Toutes vos notes sont rangées.' : 'Ce dossier est vide.\nAppuyez sur + pour y créer une note.'}
