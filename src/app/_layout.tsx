@@ -52,7 +52,11 @@ function ThemedStack() {
           </View>
         )}
         screenOptions={{
-          headerTitleStyle: { fontFamily: t.fonts.bold, fontWeight: t.fonts.bold ? undefined : '600' },
+          headerTitleStyle: {
+            fontFamily: t.fonts.bold,
+            fontWeight: t.fonts.bold ? undefined : '600',
+            fontSize: t.fonts.scale ? Math.round(18 * t.fonts.scale) : undefined,
+          },
           headerStyle: { backgroundColor: t.colors.bg },
           headerTintColor: t.colors.text,
           headerShadowVisible: false,

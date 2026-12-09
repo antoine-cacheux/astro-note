@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip } from '../components/Chip';
 import { Fab } from '../components/Fab';
 import { NoteList } from '../components/NoteList';
+import { ThemeIcon } from '../components/ThemeIcon';
 import { showUndo } from '../components/UndoBar';
 import { onNotesChanged } from '../data/changes';
 import { VaultAccessScreen } from '../components/VaultAccess';
@@ -35,10 +36,10 @@ export default function VaultScreen() {
                     hitSlop={10}
                     accessibilityLabel="Corbeille du Coffre"
                   >
-                    <MaterialIcons name="delete-outline" size={24} color={t.colors.text} />
+                    <ThemeIcon name="trash" size={24} color={t.colors.text} />
                   </Pressable>
                   <Pressable onPress={() => lockVault()} hitSlop={10} accessibilityLabel="Verrouiller le Coffre">
-                    <MaterialIcons name="lock-outline" size={24} color={t.colors.text} />
+                    <ThemeIcon name="lock" size={24} color={t.colors.text} />
                   </Pressable>
                 </View>
               )
@@ -166,7 +167,7 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: space.md,
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
     borderColor: t.colors.border,
   },
   searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: t.colors.text },

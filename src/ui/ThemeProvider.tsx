@@ -3,6 +3,10 @@ import { Exo2_600SemiBold } from '@expo-google-fonts/exo-2/600SemiBold';
 import { Fredoka_400Regular } from '@expo-google-fonts/fredoka/400Regular';
 import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
 import { Orbitron_700Bold } from '@expo-google-fonts/orbitron/700Bold';
+import { PressStart2P_400Regular } from '@expo-google-fonts/press-start-2p/400Regular';
+import { BlackOpsOne_400Regular } from '@expo-google-fonts/black-ops-one/400Regular';
+import { ShareTechMono_400Regular } from '@expo-google-fonts/share-tech-mono/400Regular';
+import { VT323_400Regular } from '@expo-google-fonts/vt323/400Regular';
 import { useFonts } from 'expo-font';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
@@ -28,6 +32,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     Exo2_400Regular,
     Exo2_600SemiBold,
     Orbitron_700Bold,
+    PressStart2P_400Regular,
+    VT323_400Regular,
+    BlackOpsOne_400Regular,
+    ShareTechMono_400Regular,
   });
 
   useEffect(() => {

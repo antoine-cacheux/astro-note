@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
-import { useState, type ReactElement } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { useEffect, useState, type ReactElement } from 'react';
+import { Animated, FlatList, Text, View } from 'react-native';
 import type { NoteSummary } from '../domain/models';
 import { space } from '../ui/theme';
-import { createStyles } from '../ui/ThemeProvider';
+import { createStyles, useTheme } from '../ui/ThemeProvider';
 import { NoteCard } from './NoteCard';
 import { SwipeToDelete } from './SwipeToDelete';
 
@@ -69,8 +69,35 @@ export function NoteList({ notes, loaded, emptyText, folderNameOf, header, vault
           </SwipeToDelete>
         );
       }}
-      ListEmptyComponent={loaded ? <Text style={styles.empty}>{emptyText}</Text> : undefined}
+      ListEmptyComponent={loaded ? <EmptyText text={emptyText} /> : undefined}
     />
+  );
+}
+
+/** Texte de liste vide ; le thème Pixel y ajoute un curseur qui clignote. */
+function EmptyText({ text }: { text: string }) {
+  const styles = useStyles();
+  const t = useTheme();
+  const blink = t.iconSet === 'pixel';
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!blink) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0, duration: 0, delay: 530, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 0, delay: 530, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [blink, opacity]);
+  if (!blink) return <Text style={styles.empty}>{text}</Text>;
+  // Côte à côte (et non imbriqué) : Android n'anime pas l'opacité d'un texte imbriqué.
+  return (
+    <View style={styles.emptyRow}>
+      <Text style={[styles.empty, styles.emptyInRow]}>{text}</Text>
+      <Animated.Text style={[styles.empty, styles.emptyInRow, { opacity }]}> █</Animated.Text>
+    </View>
   );
 }
 
@@ -83,4 +110,6 @@ const useStyles = createStyles((t) => ({
     fontSize: 15,
     lineHeight: 22,
   },
+  emptyRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', marginTop: space.xl * 2, paddingHorizontal: space.md },
+  emptyInRow: { marginTop: 0, flexShrink: 1 },
 }));

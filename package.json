@@ -4,9 +4,13 @@
   "main": "index.ts",
   "dependencies": {
     "@10play/tentap-editor": "^1.1.0",
+    "@expo-google-fonts/black-ops-one": "^0.4.1",
     "@expo-google-fonts/exo-2": "^0.4.2",
     "@expo-google-fonts/fredoka": "^0.4.1",
     "@expo-google-fonts/orbitron": "^0.4.2",
+    "@expo-google-fonts/press-start-2p": "^0.4.1",
+    "@expo-google-fonts/share-tech-mono": "^0.4.1",
+    "@expo-google-fonts/vt323": "^0.4.1",
     "@expo/vector-icons": "^15.0.2",
     "@noble/hashes": "^2.5.0",
     "expo": "~58.1.1",
@@ -31,6 +35,7 @@
     "react-native-android-widget": "^0.26.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
+    "react-native-svg": "15.16.0",
     "react-native-webview": "14.0.1"
   },
   "devDependencies": {

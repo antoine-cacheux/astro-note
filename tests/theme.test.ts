@@ -1,4 +1,5 @@
-import { applyThemeFonts, isThemeId, THEME_IDS, THEMES } from '../src/ui/theme';
+import { PIXEL_ART, pixelRuns, THEME_ICON_NAMES, ZONE_ART } from '../src/ui/iconArt';
+import { applyThemeFonts, isThemeId, LCD, THEME_IDS, THEMES } from '../src/ui/theme';
 
 describe('thèmes', () => {
   it('reconnaît les identifiants valides seulement', () => {
@@ -28,5 +29,45 @@ describe('thèmes', () => {
     // Pas un style de texte : rien à faire.
     const box = { padding: 4 };
     expect(applyThemeFonts(box, k)).toBe(box);
+  });
+});
+
+describe('thèmes Pixel et Zone', () => {
+  it('Pixel n’utilise que les 4 verts de l’écran, plus la couleur des boutons', () => {
+    const allowed = new Set([...Object.values(LCD), THEMES.pixel.colors.accent, THEMES.pixel.colors.accentSoft]);
+    const { overlay: _overlay, ...solid } = THEMES.pixel.colors;
+    for (const color of Object.values(solid)) expect(allowed.has(color)).toBe(true);
+  });
+
+  it('corrige la taille des polices pixel et terminal', () => {
+    const p = THEMES.pixel;
+    expect(applyThemeFonts({ fontSize: 16, lineHeight: 22 }, p)).toEqual({ fontSize: 20, lineHeight: 28, fontFamily: p.fonts.regular });
+    expect(applyThemeFonts({ fontSize: 28, fontWeight: '700' }, p)).toEqual({ fontSize: 17, fontFamily: p.fonts.title });
+    // Zone : pas de correction.
+    expect(applyThemeFonts({ fontSize: 16 }, THEMES.zone)).toEqual({ fontSize: 16, fontFamily: THEMES.zone.fonts.regular });
+  });
+
+  it('les thèmes à icônes dessinées ont un dessin pour chaque icône', () => {
+    for (const name of THEME_ICON_NAMES) {
+      expect(ZONE_ART[name].length).toBeGreaterThan(0);
+      const art = PIXEL_ART[name];
+      expect(art).toHaveLength(12);
+      for (const row of art) expect(row).toMatch(/^[#o.]{12}$/);
+    }
+  });
+
+  it('regroupe les pixels voisins en rectangles', () => {
+    expect(pixelRuns(['.##o', '#..#'])).toEqual([
+      { x: 1, y: 0, w: 2, soft: false },
+      { x: 3, y: 0, w: 1, soft: true },
+      { x: 0, y: 1, w: 1, soft: false },
+      { x: 3, y: 1, w: 1, soft: false },
+    ]);
+  });
+
+  it('le trèfle de radioactivité est un tracé valide', () => {
+    const d = ZONE_ART.home[0].d;
+    expect(d).not.toMatch(/NaN|undefined/);
+    expect(d.match(/M/g)).toHaveLength(4); // 3 pales + le disque central
   });
 });

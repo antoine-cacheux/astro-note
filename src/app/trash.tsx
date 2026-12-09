@@ -1,9 +1,9 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NoteCard } from '../components/NoteCard';
+import { ThemeIcon } from '../components/ThemeIcon';
 import { VaultAccessScreen } from '../components/VaultAccess';
 import { useRepos, useVault } from '../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../data/writeQueue';
@@ -128,7 +128,7 @@ function TrashList({ inVault }: { inVault: boolean }) {
             notes.length > 0
               ? () => (
                   <Pressable onPress={confirmEmpty} hitSlop={10} accessibilityLabel="Vider la corbeille">
-                    <MaterialIcons name="delete-sweep" size={26} color={t.colors.danger} />
+                    <ThemeIcon name="trash" size={26} color={t.colors.danger} />
                   </Pressable>
                 )
               : undefined,

@@ -1,4 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { ThemeIcon } from '../../components/ThemeIcon';
+import type { ThemeIconName } from '../../ui/iconArt';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -74,7 +76,7 @@ export default function FoldersScreen() {
           {folders.map((f) => (
             <Row
               key={f.id}
-              icon="folder-open"
+              icon="folder"
               label={f.name}
               count={f.noteCount}
               onPress={() => open(f.id)}
@@ -99,13 +101,13 @@ export default function FoldersScreen() {
           style={({ pressed }) => [styles.newButton, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
         >
-          <MaterialIcons name="create-new-folder" size={22} color={t.colors.accent} />
+          <ThemeIcon name="newFolder" size={22} color={t.colors.accent} />
           <Text style={styles.newText}>Nouveau dossier</Text>
         </Pressable>
 
         <View style={[styles.card, styles.trashCard]}>
           <Row
-            icon="delete-outline"
+            icon="trash"
             label="Corbeille"
             detail={`Notes supprimées, gardées 30 jours`}
             count={trashCount}
@@ -132,7 +134,7 @@ export default function FoldersScreen() {
 }
 
 function Row(props: {
-  icon: keyof typeof MaterialIcons.glyphMap;
+  icon: ThemeIconName;
   label: string;
   /** Texte secondaire sous le nom. */
   detail?: string;
@@ -150,7 +152,7 @@ function Row(props: {
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
       accessibilityRole="button"
     >
-      <MaterialIcons name={props.icon} size={22} color={props.accent ? t.colors.accent : t.colors.textMuted} />
+      <ThemeIcon name={props.icon} size={22} color={props.accent ? t.colors.accent : t.colors.textMuted} />
       <View style={styles.rowText}>
         <Text style={[styles.rowLabel, props.accent && styles.accentLabel]} numberOfLines={1}>
           {props.label}
@@ -175,7 +177,7 @@ const useStyles = createStyles((t) => ({
   card: {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
     borderColor: t.colors.border,
     overflow: 'hidden',
   },

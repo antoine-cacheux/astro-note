@@ -145,7 +145,7 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: space.md,
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
     borderColor: t.colors.border,
   },
   searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: t.colors.text },

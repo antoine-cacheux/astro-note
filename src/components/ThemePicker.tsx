@@ -1,5 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Pressable, Text, View } from 'react-native';
+import { ThemeIconFor } from './ThemeIcon';
 import { applyThemeFonts, space, THEME_IDS, THEMES, type Theme } from '../ui/theme';
 import { createStyles, useSetTheme, useTheme } from '../ui/ThemeProvider';
 
@@ -40,7 +41,7 @@ function Preview({ theme }: { theme: Theme }) {
   const c = theme.colors;
   const font = (style: Record<string, unknown>) => applyThemeFonts(style, theme);
   return (
-    <View style={{ backgroundColor: c.bg, borderRadius: theme.radius.md, padding: space.sm, height: 92, overflow: 'hidden' }}>
+    <View style={{ backgroundColor: c.bg, borderRadius: theme.radius.md, padding: space.sm, height: 112, overflow: 'hidden' }}>
       {theme.backdrop === 'stars' &&
         [8, 22, 37, 55, 71, 86].map((x, i) => (
           <View
@@ -56,6 +57,40 @@ function Preview({ theme }: { theme: Theme }) {
             }}
           />
         ))}
+      {theme.backdrop === 'pixel' &&
+        [4, 14, 27, 41, 58, 66, 79, 90, 95].map((x, i) => (
+          <View
+            key={i}
+            style={{
+              position: 'absolute',
+              left: `${x}%`,
+              top: `${(i * 41) % 92}%`,
+              width: 3,
+              height: 3,
+              backgroundColor: i % 3 === 0 ? c.surface : c.textMuted,
+              opacity: 0.6,
+            }}
+          />
+        ))}
+      {theme.backdrop === 'zone' && (
+        <>
+          <View style={{ position: 'absolute', left: -10, top: 30, width: 70, height: 50, borderRadius: 35, backgroundColor: '#000', opacity: 0.35 }} />
+          <Text
+            style={{
+              position: 'absolute',
+              right: 4,
+              top: 4,
+              fontFamily: theme.fonts.title,
+              fontSize: 13,
+              color: c.danger,
+              opacity: 0.35,
+              transform: [{ rotate: '-12deg' }],
+            }}
+          >
+            ЗОНА
+          </Text>
+        </>
+      )}
       {theme.backdrop === 'kawaii' && (
         <Text style={{ position: 'absolute', right: 6, top: 2, color: c.accent, opacity: 0.4, fontSize: 14 }}>♡ ✿</Text>
       )}
@@ -67,7 +102,8 @@ function Preview({ theme }: { theme: Theme }) {
           marginTop: 6,
           backgroundColor: c.surface,
           borderRadius: theme.radius.sm,
-          borderWidth: 1,
+          borderWidth: theme.borderWidth ?? 1,
+          boxShadow: theme.cardShadow?.replace('4px 4px', '2px 2px'),
           borderColor: c.border,
           padding: 6,
         }}
@@ -79,6 +115,11 @@ function Preview({ theme }: { theme: Theme }) {
           Pain, lait, œufs…
         </Text>
       </View>
+      <View style={{ position: 'absolute', left: 8, bottom: 8, flexDirection: 'row', gap: 6 }}>
+        <ThemeIconFor theme={theme} name="home" size={13} color={c.accent} />
+        <ThemeIconFor theme={theme} name="folders" size={13} color={c.textMuted} />
+        <ThemeIconFor theme={theme} name="settings" size={13} color={c.textMuted} />
+      </View>
       <View
         style={{
           position: 'absolute',
@@ -86,22 +127,23 @@ function Preview({ theme }: { theme: Theme }) {
           bottom: 6,
           width: 20,
           height: 20,
-          borderRadius: 10,
+          borderRadius: theme.squareFab ? 3 : 10,
           backgroundColor: c.accent,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <MaterialIcons name={theme.icons.add} size={13} color={c.onAccent} />
+        <ThemeIconFor theme={theme} name="add" size={13} color={c.onAccent} />
       </View>
     </View>
   );
 }
 
 const useStyles = createStyles((t) => ({
-  grid: { flexDirection: 'row', gap: space.sm, padding: space.md },
+  // Trois vignettes par ligne.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md, columnGap: space.sm, padding: space.md },
   option: {
-    flex: 1,
+    width: '31.5%',
     gap: space.xs,
     padding: space.xs,
     borderRadius: t.radius.md,

@@ -543,7 +543,7 @@ const useStyles = createStyles((t) => ({
   card: {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
     borderColor: t.colors.border,
     overflow: 'hidden',
   },

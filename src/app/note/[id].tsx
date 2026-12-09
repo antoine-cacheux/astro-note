@@ -35,6 +35,7 @@ import { NameDialog } from '../../components/NameDialog';
 import { showUndo } from '../../components/UndoBar';
 import { VaultAccessScreen } from '../../components/VaultAccess';
 import { VaultUnlockModal } from '../../components/VaultUnlockModal';
+import { ThemeIcon } from '../../components/ThemeIcon';
 import { useNoteSource, type NoteSource } from '../../data/noteSource';
 import { useRepos, useVault } from '../../data/RepoProvider';
 import { enqueueWrite } from '../../data/writeQueue';
@@ -61,7 +62,7 @@ const SAVE_DELAY_MS = 500;
 function editorCss(t: Theme): string {
   return `
   :root { --text: ${t.colors.text}; --muted: ${t.colors.textMuted}; --line: ${t.colors.border}; }
-  * { font-family: -apple-system, Roboto, sans-serif; box-sizing: border-box; }
+  * { font-family: ${t.editorFont ?? '-apple-system, Roboto, sans-serif'}; box-sizing: border-box; }
   html, body { background: transparent; margin: 0; padding: 0; overflow-x: hidden; }
   .tentap-root, #root > div:nth-of-type(1) { overflow-x: hidden; }
   body { color: var(--text); caret-color: ${t.colors.accent}; font-size: 16px; line-height: 1.5; }
@@ -690,7 +691,7 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
                 <MaterialIcons name="palette" size={24} color={ink} />
               </Pressable>
               <Pressable onPress={confirmDelete} hitSlop={10} accessibilityLabel="Mettre la note à la corbeille">
-                <MaterialIcons name="delete-outline" size={24} color={ink} />
+                <ThemeIcon name="trash" size={24} color={ink} />
               </Pressable>
             </View>
           ),

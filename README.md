@@ -3,7 +3,7 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.6)
+## Fonctionnalités (V1.7)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
@@ -29,8 +29,12 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   moyenne, grande, pleine largeur), agrandir en plein écran, **recadrer**, monter, descendre,
   supprimer.
 - **Thèmes** (Réglages → Apparence) : *Classique*, *Kawaii* (pastels, formes rondes, petits
-  cœurs, police Fredoka) et *Galaxie* (sombre et étoilé, polices Orbitron et Exo 2). Le thème
-  change les couleurs, les polices, les icônes et le décor ; il est mémorisé sur le téléphone.
+  cœurs, police Fredoka), *Galaxie* (sombre et étoilé, polices Orbitron et Exo 2), *Pixel*
+  (écran LCD vert de console portable en 4 tons, tramage, polices Press Start 2P et VT323,
+  icônes dessinées en pixels) et *Zone* (matériel soviétique rouillé : crasse, rayures,
+  tampons en cyrillique, polices Black Ops One et Share Tech Mono, icônes trèfle radioactif,
+  caisse de munitions, masque à gaz, porte de bunker). Le thème change les couleurs, les
+  polices, les icônes et le décor ; il est mémorisé sur le téléphone.
   Les polices sont embarquées dans l'app (licence SIL OFL) : rien n'est téléchargé.
 - **Fond de note** (icône palette) : une couleur parmi 10 teintes douces et/ou une photo
   personnelle, atténuée pour garder le texte lisible. Le fond apparaît aussi sur la carte
@@ -235,7 +239,8 @@ Version du schéma dans `PRAGMA user_version` ; nouvelles migrations à ajouter 
 
 ## Limites connues
 
-- Le texte des notes (éditeur) garde la police du système, quel que soit le thème.
+- Le texte des notes (éditeur) garde la police du système, sauf avec Pixel et Zone (police à
+  chasse fixe du système).
 - Les images se déplacent avec « Monter » / « Descendre » (d'un paragraphe à la fois),
   pas par glisser-déposer.
 - Un fichier d'image retiré d'une note reste sur le téléphone jusqu'au prochain démarrage
