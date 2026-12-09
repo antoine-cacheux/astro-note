@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { openFolderMenu } from '../../components/folderActions';
 import { NameDialog } from '../../components/NameDialog';
-import { useRepos } from '../../data/RepoProvider';
+import { useRepos, useVault } from '../../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
 import type { Folder } from '../../domain/models';
 import { space } from '../../ui/theme';
@@ -17,19 +17,30 @@ export default function FoldersScreen() {
   const t = useTheme();
   const styles = useStyles();
   const repos = useRepos();
+  const vault = useVault();
   const router = useRouter();
+  const [vaultCount, setVaultCount] = useState<number | null>(null);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [unfiled, setUnfiled] = useState(0);
+  const [trashCount, setTrashCount] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
 
   const load = useCallback(async () => {
     await whenWritesIdle();
-    const [f, u] = await Promise.all([repos.folders.list(), repos.folders.countUnfiled()]);
+    const [f, u, v, hasVault, trash] = await Promise.all([
+      repos.folders.list(),
+      repos.folders.countUnfiled(),
+      vault.count(),
+      vault.exists(),
+      repos.notes.countTrash(),
+    ]);
+    setTrashCount(trash);
+    setVaultCount(hasVault ? v : null);
     setFolders(f);
     setUnfiled(u);
     setLoaded(true);
-  }, [repos]);
+  }, [repos, vault]);
 
   useFocusEffect(
     useCallback(() => {
@@ -47,6 +58,17 @@ export default function FoldersScreen() {
   return (
     <>
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+        <View style={[styles.card, styles.vaultCard]}>
+          <Row
+            icon="lock"
+            accent
+            label="Coffre"
+            detail={vaultCount === null ? 'Notes chiffrées, protégées par un code' : undefined}
+            count={vaultCount ?? undefined}
+            onPress={() => router.push('/vault')}
+          />
+        </View>
+
         <View style={styles.card}>
           <Row icon="inbox" label="Sans dossier" count={unfiled} onPress={() => open('none')} />
           {folders.map((f) => (
@@ -80,6 +102,16 @@ export default function FoldersScreen() {
           <MaterialIcons name="create-new-folder" size={22} color={t.colors.accent} />
           <Text style={styles.newText}>Nouveau dossier</Text>
         </Pressable>
+
+        <View style={[styles.card, styles.trashCard]}>
+          <Row
+            icon="delete-outline"
+            label="Corbeille"
+            detail={`Notes supprimées, gardées 30 jours`}
+            count={trashCount}
+            onPress={() => router.push('/trash')}
+          />
+        </View>
       </ScrollView>
 
       <NameDialog
@@ -102,7 +134,10 @@ export default function FoldersScreen() {
 function Row(props: {
   icon: keyof typeof MaterialIcons.glyphMap;
   label: string;
-  count: number;
+  /** Texte secondaire sous le nom. */
+  detail?: string;
+  accent?: boolean;
+  count?: number;
   onPress: () => void;
   onMenu?: () => void;
 }) {
@@ -115,11 +150,14 @@ function Row(props: {
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
       accessibilityRole="button"
     >
-      <MaterialIcons name={props.icon} size={22} color={t.colors.textMuted} />
-      <Text style={styles.rowLabel} numberOfLines={1}>
-        {props.label}
-      </Text>
-      <Text style={styles.count}>{props.count}</Text>
+      <MaterialIcons name={props.icon} size={22} color={props.accent ? t.colors.accent : t.colors.textMuted} />
+      <View style={styles.rowText}>
+        <Text style={[styles.rowLabel, props.accent && styles.accentLabel]} numberOfLines={1}>
+          {props.label}
+        </Text>
+        {props.detail && <Text style={styles.detail}>{props.detail}</Text>}
+      </View>
+      {props.count !== undefined && <Text style={styles.count}>{props.count}</Text>}
       {props.onMenu ? (
         <Pressable onPress={props.onMenu} hitSlop={8} style={styles.menu} accessibilityLabel={`Options de ${props.label}`}>
           <MaterialIcons name="more-vert" size={20} color={t.colors.textMuted} />
@@ -151,7 +189,12 @@ const useStyles = createStyles((t) => ({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: t.colors.border,
   },
-  rowLabel: { flex: 1, fontSize: 16, color: t.colors.text },
+  rowText: { flex: 1 },
+  rowLabel: { fontSize: 16, color: t.colors.text },
+  accentLabel: { fontWeight: '600' },
+  detail: { fontSize: 12, color: t.colors.textMuted, marginTop: 2 },
+  vaultCard: { marginBottom: space.lg },
+  trashCard: { marginTop: space.xl },
   count: { color: t.colors.textMuted, minWidth: 20, textAlign: 'right' },
   menu: { padding: space.sm, width: 36 },
   hint: { color: t.colors.textMuted, marginTop: space.lg, textAlign: 'center', lineHeight: 20 },

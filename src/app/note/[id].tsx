@@ -15,7 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackgroundPicker } from '../../components/BackgroundPicker';
@@ -32,17 +32,21 @@ import { ImageActionsSheet, type ImageAction } from '../../components/ImageActio
 import { ImageCropper } from '../../components/ImageCropper';
 import { ImageViewer } from '../../components/ImageViewer';
 import { NameDialog } from '../../components/NameDialog';
-import { deps, useRepos } from '../../data/RepoProvider';
+import { VaultAccess } from '../../components/VaultAccess';
+import { VaultUnlockModal } from '../../components/VaultUnlockModal';
+import { useNoteSource, type NoteSource } from '../../data/noteSource';
+import { useRepos, useVault } from '../../data/RepoProvider';
 import { enqueueWrite } from '../../data/writeQueue';
 import { refreshNoteWidgets } from '../../widget/refresh';
 import { formatNoteDate } from '../../domain/format';
-import type { Folder, Tag } from '../../domain/models';
+import type { Folder } from '../../domain/models';
 import { extractImagePaths, htmlToPlainText } from '../../domain/richText';
 import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
-import { deleteImageFile, imageUri, importImage } from '../../services/imageStorage';
+import { deleteImageFile, imageCachePolicy, imageUri } from '../../services/imageStorage';
 import { photoVeil } from '../../ui/noteBackgrounds';
 import { NOTE_TEXT_ON_COLOR, space, type Theme } from '../../ui/theme';
 import { createStyles, useTheme } from '../../ui/ThemeProvider';
+import { isVaultOpen, keepVaultOpenDuring, useVaultOpen } from '../../vault/session';
 
 const SAVE_DELAY_MS = 500;
 
@@ -106,11 +110,32 @@ interface Initial {
   bgImage: string | null;
 }
 
-/** Charge la note, puis affiche l'éditeur (qui a besoin du contenu initial). */
+/**
+ * Note ordinaire, ou note du Coffre (paramètre vault=1) : celle-ci n'est
+ * affichée que Coffre ouvert, et l'éditeur est démonté dès qu'il se referme.
+ */
 export default function NoteScreen() {
+  const params = useLocalSearchParams<{ id: string; folderId?: string; vault?: string }>();
+  const vaultMode = params.vault === '1';
+  const open = useVaultOpen();
+  if (vaultMode && !open) {
+    return (
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <Stack.Screen options={{ title: '' }} />
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+          <VaultAccess />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
+  return <NoteLoader key={`${params.id}-${vaultMode}`} vaultMode={vaultMode} />;
+}
+
+/** Charge la note, puis affiche l'éditeur (qui a besoin du contenu initial). */
+function NoteLoader({ vaultMode }: { vaultMode: boolean }) {
   const t = useTheme();
   const styles = useStyles();
-  const repos = useRepos();
+  const source = useNoteSource(vaultMode);
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; folderId?: string }>();
   const [initial, setInitial] = useState<Initial | null>(
@@ -121,22 +146,25 @@ export default function NoteScreen() {
 
   useEffect(() => {
     if (params.id === 'new' || initial) return;
-    repos.notes
+    source
       .getById(params.id)
-      .then((note) => {
-        if (!note) router.back();
-        else
-          setInitial({
+      .then(async (note) => {
+        if (!note) {
+          router.back();
+          return;
+        }
+        await source.prepare(note); // images du Coffre déchiffrées avant l'affichage
+        setInitial({
             id: note.id,
             title: note.title,
             body: note.body,
             folderId: note.folderId,
             bgColor: note.bgColor,
-            bgImage: note.bgImage,
-          });
+          bgImage: note.bgImage,
+        });
       })
       .catch((e) => console.error('Chargement de la note', e));
-  }, [repos, router, params.id, initial]);
+  }, [source, router, params.id, initial]);
 
   if (!initial) {
     return (
@@ -145,7 +173,7 @@ export default function NoteScreen() {
       </View>
     );
   }
-  return <NoteEditor initial={initial} />;
+  return <NoteEditor initial={initial} source={source} />;
 }
 
 interface Meta {
@@ -156,10 +184,11 @@ interface Meta {
   bgImage: string | null;
 }
 
-function NoteEditor({ initial }: { initial: Initial }) {
+function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource }) {
   const t = useTheme();
   const styles = useStyles();
   const repos = useRepos();
+  const vault = useVault();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
@@ -178,7 +207,8 @@ function NoteEditor({ initial }: { initial: Initial }) {
     bgImage: initial.bgImage,
   });
   const [folders, setFolders] = useState<Folder[]>([]);
-  const [allTags, setAllTags] = useState<Tag[]>([]);
+  const [allTags, setAllTags] = useState<string[]>([]);
+  const [vaultUnlock, setVaultUnlock] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const [folderPickerOpen, setFolderPickerOpen] = useState(false);
@@ -219,21 +249,21 @@ function NoteEditor({ initial }: { initial: Initial }) {
   /** Crée la note au premier besoin. À n'appeler que depuis enqueueWrite. */
   const ensureNote = useCallback(async (): Promise<string> => {
     if (noteId.current) return noteId.current;
-    const note = await repos.notes.create({
+    const note = await source.create({
       title: draft.current.title,
       body: draft.current.body,
       folderId: initialFolderId.current,
     });
     noteId.current = note.id;
     return note.id;
-  }, [repos]);
+  }, [source]);
 
   const refreshMeta = useCallback(async () => {
-    const [f, t] = await Promise.all([repos.folders.list(), repos.tags.list()]);
+    const [f, t] = await Promise.all([repos.folders.list(), source.tagSuggestions()]);
     setFolders(f);
     setAllTags(t);
     if (!noteId.current) return;
-    const note = await repos.notes.getById(noteId.current);
+    const note = await source.getById(noteId.current);
     if (note) {
       knownUpdatedAt.current = note.updatedAt;
       setMeta({
@@ -244,7 +274,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
         bgImage: note.bgImage,
       });
     }
-  }, [repos]);
+  }, [repos, source]);
 
   /** Enregistre immédiatement le titre et le texte s'ils ont changé. */
   const flush = useCallback(() => {
@@ -255,15 +285,15 @@ function NoteEditor({ initial }: { initial: Initial }) {
     const { title: t, body: b } = draft.current;
     return enqueueWrite(async () => {
       if (deleted.current) return;
-      const empty = !t.trim() && !htmlToPlainText(b) && extractImagePaths(b).length === 0;
+      const empty = !t.trim() && !htmlToPlainText(b) && extractImagePaths(b, source.imageDir).length === 0;
       if (!noteId.current && empty) return; // rien à créer
       const id = await ensureNote();
-      const saved = await repos.notes.update(id, { title: t, body: b });
+      const saved = await source.update(id, { title: t, body: b });
       knownUpdatedAt.current = saved.updatedAt;
       setMeta((m) => ({ ...m, updatedAt: saved.updatedAt }));
-      refreshNoteWidgets();
+      if (!source.vault) refreshNoteWidgets();
     });
-  }, [ensureNote, repos]);
+  }, [ensureNote, source]);
 
   /**
    * Au retour dans l'app : si la note a été modifiée ailleurs (case cochée
@@ -273,7 +303,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
   const reloadIfChanged = useCallback(async () => {
     const id = noteId.current;
     if (!id || draft.current.dirty || deleted.current) return;
-    const note = await repos.notes.getById(id);
+    const note = await source.getById(id);
     if (!note || knownUpdatedAt.current === null || note.updatedAt <= knownUpdatedAt.current) return;
     if (draft.current.dirty) return; // frappe pendant la lecture
     knownUpdatedAt.current = note.updatedAt;
@@ -281,7 +311,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
     baselineReceived.current = false; // le contenu rechargé devient la référence
     editor.setContent(note.body);
     setMeta((m) => ({ ...m, updatedAt: note.updatedAt }));
-  }, [editor, repos]);
+  }, [editor, source]);
   const reloadIfChangedRef = useRef(() => {
     reloadIfChanged().catch((e) => console.error('Rechargement de la note', e));
   });
@@ -337,17 +367,71 @@ function NoteEditor({ initial }: { initial: Initial }) {
       // Une note vidée (ni titre, ni texte, ni image, ni photo de fond) n'est pas conservée.
       enqueueWrite(async () => {
         const id = noteId.current;
-        if (id && !deleted.current && (await repos.notes.isEmpty(id))) {
-          const files = await repos.notes.remove(id);
+        if (id && !deleted.current && (await source.isEmpty(id))) {
+          const files = await source.remove(id);
           files.forEach(deleteImageFile);
         }
-      });
+      }).catch(() => {}); // Coffre refermé entre-temps : la note vide sera gardée
     };
-  }, [repos]);
+  }, [source]);
 
   // --- Dossier et étiquettes ------------------------------------------------
 
+  /** Après un passage dans le Coffre ou hors du Coffre : la note est rouverte dans son nouvel état. */
+  function reopenAs(id: string, inVault: boolean) {
+    deleted.current = true; // plus aucune écriture depuis cet écran
+    refreshNoteWidgets();
+    router.replace({ pathname: '/note/[id]', params: inVault ? { id, vault: '1' } : { id } });
+  }
+
+  async function moveToVault() {
+    setFolderPickerOpen(false);
+    if (!isVaultOpen()) {
+      setVaultUnlock(true); // reprend ici une fois le Coffre ouvert (onOpened)
+      return;
+    }
+    try {
+      await flush();
+      const id = await enqueueWrite(async () => {
+        const id = await ensureNote();
+        await vault.moveIn(id);
+        return id;
+      });
+      reopenAs(id, true);
+    } catch (e) {
+      console.error('Rangement dans le Coffre', e);
+      Alert.alert('Erreur', "La note n'a pas pu être rangée dans le Coffre.");
+    }
+  }
+
+  async function moveOutOfVault(folderId: string | null) {
+    setFolderPickerOpen(false);
+    try {
+      await flush();
+      const id = await enqueueWrite(async () => {
+        const id = await ensureNote();
+        await vault.moveOut(id, folderId);
+        return id;
+      });
+      reopenAs(id, false);
+    } catch (e) {
+      console.error('Sortie du Coffre', e);
+      Alert.alert('Erreur', "La note n'a pas pu être sortie du Coffre.");
+    }
+  }
+
   async function setFolder(folderId: string | null) {
+    if (source.vault) {
+      Alert.alert(
+        'Sortir la note du Coffre ?',
+        'Elle ne sera plus chiffrée ni protégée par le code, et apparaîtra dans vos notes.',
+        [
+          { text: 'Annuler', style: 'cancel', onPress: () => setFolderPickerOpen(false) },
+          { text: 'Sortir du Coffre', onPress: () => moveOutOfVault(folderId) },
+        ],
+      );
+      return;
+    }
     setFolderPickerOpen(false);
     initialFolderId.current = folderId; // utilisé si la note n'existe pas encore
     setMeta((m) => ({ ...m, folderId }));
@@ -365,9 +449,8 @@ function NoteEditor({ initial }: { initial: Initial }) {
 
   async function addTag(name: string) {
     await enqueueWrite(async () => {
-      const tag = await repos.tags.getOrCreate(name);
       const id = await ensureNote();
-      await repos.tags.addToNote(id, tag.id);
+      await source.addTag(id, name);
     });
     await refreshMeta();
   }
@@ -375,16 +458,16 @@ function NoteEditor({ initial }: { initial: Initial }) {
   async function removeTag(tagId: string) {
     const id = noteId.current;
     if (!id) return;
-    await enqueueWrite(() => repos.tags.removeFromNote(id, tagId));
+    await enqueueWrite(() => source.removeTag(id, tagId));
     await refreshMeta();
   }
 
   // --- Images dans le texte ---------------------------------------------------
 
   /** Ouvre la galerie ou l'appareil photo, avec recadrage. Renvoie l'URI choisie. */
-  async function pickPhoto(source: 'library' | 'camera', crop: boolean): Promise<ImagePicker.ImagePickerAsset | null> {
-    if (source === 'camera') {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
+  async function pickPhoto(origin: 'library' | 'camera', crop: boolean): Promise<ImagePicker.ImagePickerAsset | null> {
+    if (origin === 'camera') {
+      const perm = await keepVaultOpenDuring(() => ImagePicker.requestCameraPermissionsAsync());
       if (!perm.granted) {
         Alert.alert(
           'Appareil photo indisponible',
@@ -394,19 +477,19 @@ function NoteEditor({ initial }: { initial: Initial }) {
       }
     }
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.85, allowsEditing: crop };
-    const result =
-      source === 'camera'
-        ? await ImagePicker.launchCameraAsync(options)
-        : await ImagePicker.launchImageLibraryAsync(options);
+    // La galerie et l'appareil photo font passer l'app en arrière-plan : le Coffre reste ouvert.
+    const result = await keepVaultOpenDuring(() =>
+      origin === 'camera' ? ImagePicker.launchCameraAsync(options) : ImagePicker.launchImageLibraryAsync(options),
+    );
     return result.canceled ? null : (result.assets[0] ?? null);
   }
 
-  async function insertImage(source: 'library' | 'camera') {
+  async function insertImage(origin: 'library' | 'camera') {
     try {
-      const asset = await pickPhoto(source, true);
+      const asset = await pickPhoto(origin, true);
       if (!asset) return;
       setBusy(true);
-      const path = await importImage(asset.uri, deps.newId());
+      const path = await source.importImage(asset.uri);
       editor.setImage(path); // à l'emplacement du curseur
     } catch (e) {
       console.error("Ajout d'image", e);
@@ -478,7 +561,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
     setCropping(null);
     if (!src) return;
     try {
-      const newSrc = await importImage(croppedUri, deps.newId());
+      const newSrc = await source.importImage(croppedUri);
       runImageCommand({ action: 'replace', src, newSrc });
     } catch (e) {
       console.error('Recadrage', e);
@@ -498,7 +581,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
     setMeta((m) => ({ ...m, ...patch }));
     await enqueueWrite(async () => {
       const id = await ensureNote();
-      await repos.notes.update(id, patch);
+      await source.update(id, patch);
     });
   }
 
@@ -506,7 +589,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
     try {
       const asset = await pickPhoto('library', false);
       if (!asset) return;
-      const path = await importImage(asset.uri, deps.newId());
+      const path = await source.importImage(asset.uri);
       await setBackground({ bgImage: path });
     } catch (e) {
       console.error('Photo de fond', e);
@@ -517,33 +600,49 @@ function NoteEditor({ initial }: { initial: Initial }) {
   // --- Suppression de la note -----------------------------------------------
 
   function confirmDelete() {
-    Alert.alert('Supprimer la note ?', 'Cette action est définitive.', [
+    Alert.alert(
+      'Mettre à la corbeille ?',
+      `La note restera ${source.vault ? 'dans la corbeille du Coffre' : 'dans la corbeille'} pendant 30 jours : vous pourrez la restaurer d’ici là.`,
+      [
       { text: 'Annuler', style: 'cancel' },
       {
-        text: 'Supprimer',
+        text: 'Corbeille',
         style: 'destructive',
         onPress: () => {
-          deleted.current = true;
           if (saveTimer.current) clearTimeout(saveTimer.current);
+          // Dernière frappe enregistrée avec la note, qui part ensuite à la
+          // corbeille (une note vide, elle, est simplement effacée).
+          const pending = draft.current.dirty ? { title: draft.current.title, body: draft.current.body } : null;
+          draft.current.dirty = false;
+          deleted.current = true;
           enqueueWrite(async () => {
             const id = noteId.current;
             if (!id) return;
-            const files = await repos.notes.remove(id);
-            files.forEach(deleteImageFile);
+            if (pending) await source.update(id, pending);
+            if (await source.isEmpty(id)) {
+              const files = await source.remove(id);
+              files.forEach(deleteImageFile);
+            } else {
+              await source.trash(id);
+            }
           });
+          if (!source.vault) refreshNoteWidgets();
           router.back();
         },
       },
-    ]);
+      ],
+    );
   }
 
   // --- Rendu ----------------------------------------------------------------
 
-  const folderName = meta.folderId
-    ? (folders.find((f) => f.id === meta.folderId)?.name ?? 'Dossier')
-    : 'Sans dossier';
-  const noteTagIds = new Set(meta.tags.map((t) => t.id));
-  const tagSuggestions = allTags.filter((t) => !noteTagIds.has(t.id)).map((t) => t.name);
+  const folderName = source.vault
+    ? 'Coffre'
+    : meta.folderId
+      ? (folders.find((f) => f.id === meta.folderId)?.name ?? 'Dossier')
+      : 'Sans dossier';
+  const noteTagNames = new Set(meta.tags.map((t) => t.name.toLowerCase()));
+  const tagSuggestions = allTags.filter((name) => !noteTagNames.has(name.toLowerCase()));
   const keyboardOpen = keyboardHeight > 0;
   const editingBody = keyboardOpen && editorState.isFocused;
   const background = meta.bgColor ?? t.colors.bg;
@@ -564,7 +663,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
               <Pressable onPress={() => setBackgroundOpen(true)} hitSlop={10} accessibilityLabel="Fond de la note">
                 <MaterialIcons name="palette" size={24} color={ink} />
               </Pressable>
-              <Pressable onPress={confirmDelete} hitSlop={10} accessibilityLabel="Supprimer la note">
+              <Pressable onPress={confirmDelete} hitSlop={10} accessibilityLabel="Mettre la note à la corbeille">
                 <MaterialIcons name="delete-outline" size={24} color={ink} />
               </Pressable>
             </View>
@@ -574,7 +673,7 @@ function NoteEditor({ initial }: { initial: Initial }) {
 
       {meta.bgImage && (
         <>
-          <Image source={{ uri: imageUri(meta.bgImage) }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={{ uri: imageUri(meta.bgImage) }} cachePolicy={imageCachePolicy(meta.bgImage)} style={StyleSheet.absoluteFill} contentFit="cover" />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: photoVeil(meta.bgColor) }]} />
         </>
       )}
@@ -601,8 +700,8 @@ function NoteEditor({ initial }: { initial: Initial }) {
           <View style={styles.metaRow}>
             <Chip
               label={folderName}
-              icon={meta.folderId ? 'folder-open' : 'inbox'}
-              selected={!!meta.folderId}
+              icon={source.vault ? 'lock' : meta.folderId ? 'folder-open' : 'inbox'}
+              selected={source.vault || !!meta.folderId}
               onPress={() => setFolderPickerOpen(true)}
             />
             {meta.tags.map((t) => (
@@ -665,12 +764,22 @@ function NoteEditor({ initial }: { initial: Initial }) {
         visible={folderPickerOpen}
         folders={folders}
         selectedId={meta.folderId}
+        vaultSelected={source.vault}
+        onSelectVault={source.vault ? () => setFolderPickerOpen(false) : moveToVault}
         onSelect={setFolder}
         onCreateRequest={() => {
           setFolderPickerOpen(false);
           setNewFolderOpen(true);
         }}
         onClose={() => setFolderPickerOpen(false)}
+      />
+      <VaultUnlockModal
+        visible={vaultUnlock}
+        onClose={() => setVaultUnlock(false)}
+        onOpened={() => {
+          setVaultUnlock(false);
+          moveToVault();
+        }}
       />
       <NameDialog
         visible={newFolderOpen}

@@ -14,6 +14,7 @@ interface NoteRow {
   updated_at: number;
   bg_color: string | null;
   bg_image: string | null;
+  deleted_at: number | null;
 }
 
 interface SummaryRow {
@@ -27,6 +28,7 @@ interface SummaryRow {
   tag_names: string | null;
   bg_color: string | null;
   bg_image: string | null;
+  deleted_at: number | null;
 }
 
 export interface NoteInput {
@@ -87,6 +89,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
       updatedAt: row.updated_at,
       bgColor: row.bg_color,
       bgImage: row.bg_image,
+      deletedAt: row.deleted_at,
       tags,
       images: images.map(
         (i): NoteImage => ({
@@ -157,6 +160,40 @@ export function createNotesRepo(db: Db, deps: Deps) {
     return (await getById(id))!;
   }
 
+  /** Insère une note en gardant son identifiant et ses dates (ex. sortie du Coffre). */
+  async function insertExisting(note: {
+    id: string;
+    title: string;
+    body: string;
+    folderId: string | null;
+    bgColor: string | null;
+    bgImage: string | null;
+    createdAt: number;
+    updatedAt: number;
+    deletedAt?: number | null;
+  }): Promise<void> {
+    const { bodyText, searchText } = derived(note.title, note.body);
+    await db.run(
+      `INSERT INTO notes (id, title, body, body_text, search_text, folder_id, created_at, updated_at,
+                          bg_color, bg_image, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        note.id,
+        note.title,
+        note.body,
+        bodyText,
+        searchText,
+        note.folderId,
+        note.createdAt,
+        note.updatedAt,
+        note.bgColor,
+        note.bgImage,
+        note.deletedAt ?? null,
+      ],
+    );
+    await syncImages(note.id, note.body);
+  }
+
   async function update(id: string, patch: NoteInput): Promise<Note> {
     const current = await db.get<NoteRow>('SELECT * FROM notes WHERE id = ?', [id]);
     if (!current) throw new Error(`Note introuvable : ${id}`);
@@ -178,8 +215,40 @@ export function createNotesRepo(db: Db, deps: Deps) {
     return (await getById(id))!;
   }
 
+  // --- Corbeille ------------------------------------------------------------
+
+  /** Met la note à la corbeille (rien n'est effacé : elle peut être restaurée). */
+  async function trash(id: string): Promise<void> {
+    await db.run('UPDATE notes SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL', [deps.now(), id]);
+  }
+
+  /** Sort la note de la corbeille : elle retrouve son dossier (s'il existe encore). */
+  async function restore(id: string): Promise<void> {
+    await db.run('UPDATE notes SET deleted_at = NULL WHERE id = ?', [id]);
+  }
+
   /**
-   * Supprime la note (et, en cascade, ses liens d'étiquettes et d'images).
+   * Efface pour de bon les notes de la corbeille supprimées avant `before`
+   * (toutes par défaut). Renvoie les fichiers images à effacer du disque.
+   */
+  async function purgeTrash(before: number = Number.POSITIVE_INFINITY): Promise<string[]> {
+    const ids = await db.all<{ id: string }>(
+      'SELECT id FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?',
+      [Number.isFinite(before) ? before : Number.MAX_SAFE_INTEGER],
+    );
+    const files: string[] = [];
+    for (const { id } of ids) files.push(...(await remove(id)));
+    return files;
+  }
+
+  /** Nombre de notes dans la corbeille. */
+  async function countTrash(): Promise<number> {
+    const row = await db.get<{ n: number }>('SELECT count(*) AS n FROM notes WHERE deleted_at IS NOT NULL');
+    return row?.n ?? 0;
+  }
+
+  /**
+   * Supprime définitivement la note (et, en cascade, ses liens d'étiquettes et d'images).
    * Renvoie les chemins des fichiers images à effacer du disque.
    */
   async function remove(id: string): Promise<string[]> {
@@ -211,6 +280,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
     const where: string[] = [];
     const params: SqlValue[] = [];
 
+    where.push(query.trash ? 'n.deleted_at IS NOT NULL' : 'n.deleted_at IS NULL');
     const folder = query.folder ?? { kind: 'all' };
     if (folder.kind === 'none') where.push('n.folder_id IS NULL');
     if (folder.kind === 'folder') {
@@ -233,7 +303,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
 
     const rows = await db.all<SummaryRow>(
       `SELECT n.id, n.title, substr(n.body_text, 1, ${EXCERPT_LENGTH * 2}) AS body_text,
-              n.folder_id, n.updated_at, n.bg_color, n.bg_image,
+              n.folder_id, n.updated_at, n.bg_color, n.bg_image, n.deleted_at,
               (SELECT count(*) FROM note_images i WHERE i.note_id = n.id) AS image_count,
               (SELECT i.file_path FROM note_images i WHERE i.note_id = n.id
                  ORDER BY i.position LIMIT 1) AS cover_path,
@@ -242,7 +312,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
                   WHERE nt.note_id = n.id ORDER BY t.name COLLATE NOCASE)) AS tag_names
        FROM notes n
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-       ORDER BY n.updated_at DESC, n.id`,
+       ORDER BY ${query.trash ? 'n.deleted_at' : 'n.updated_at'} DESC, n.id`,
       params,
     );
 
@@ -257,10 +327,25 @@ export function createNotesRepo(db: Db, deps: Deps) {
       tagNames: r.tag_names ? r.tag_names.split(TAG_SEP) : [],
       bgColor: r.bg_color,
       bgImage: r.bg_image,
+      deletedAt: r.deleted_at,
     }));
   }
 
-  return { create, update, remove, getById, list, isEmpty, deleteEmpty, touch };
+  return {
+    create,
+    insertExisting,
+    update,
+    remove,
+    trash,
+    restore,
+    purgeTrash,
+    countTrash,
+    getById,
+    list,
+    isEmpty,
+    deleteEmpty,
+    touch,
+  };
 }
 
 export type NotesRepo = ReturnType<typeof createNotesRepo>;

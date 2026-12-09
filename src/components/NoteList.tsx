@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import type { NoteSummary } from '../domain/models';
 import { space } from '../ui/theme';
 import { createStyles } from '../ui/ThemeProvider';
 import { NoteCard } from './NoteCard';
+import { SwipeToDelete } from './SwipeToDelete';
 
 interface Props {
   notes: NoteSummary[];
@@ -13,27 +14,61 @@ interface Props {
   /** Nom du dossier à afficher sur chaque carte (absent = non affiché). */
   folderNameOf?: (folderId: string) => string | undefined;
   header?: ReactElement;
+  /** Notes du Coffre : ouvertes en mode Coffre. */
+  vault?: boolean;
+  /** Glisser une carte jusqu'au bout la met à la corbeille (après confirmation). */
+  onTrash?: (note: NoteSummary) => Promise<unknown>;
 }
 
 /** Liste de notes partagée par l'accueil et l'écran d'un dossier. */
-export function NoteList({ notes, loaded, emptyText, folderNameOf, header }: Props) {
+export function NoteList({ notes, loaded, emptyText, folderNameOf, header, vault, onTrash }: Props) {
   const styles = useStyles();
   const router = useRouter();
+  // Notes que l'on vient de mettre à la corbeille : masquées tout de suite,
+  // sans attendre le rechargement de la liste.
+  // (Valables pour la liste reçue : une nouvelle liste repart de zéro.)
+  const [hidden, setHidden] = useState<{ for: NoteSummary[]; ids: ReadonlySet<string> }>({ for: notes, ids: new Set() });
+  const hiddenIds = hidden.for === notes ? hidden.ids : null;
+  const visible = hiddenIds?.size ? notes.filter((n) => !hiddenIds.has(n.id)) : notes;
+
+  function trash(note: NoteSummary) {
+    setHidden((h) => ({ for: notes, ids: new Set(h.for === notes ? h.ids : []).add(note.id) }));
+    onTrash?.(note).catch((e) => {
+      console.error('Mise à la corbeille', e);
+      setHidden({ for: notes, ids: new Set() });
+    });
+  }
+
   return (
     <FlatList
-      data={notes}
+      data={visible}
       keyExtractor={(n) => n.id}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={header}
       contentContainerStyle={styles.list}
       ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
-      renderItem={({ item }) => (
-        <NoteCard
-          note={item}
-          folderName={item.folderId && folderNameOf ? folderNameOf(item.folderId) : undefined}
-          onPress={() => router.push({ pathname: '/note/[id]', params: { id: item.id } })}
-        />
-      )}
+      renderItem={({ item }) => {
+        const card = (
+          <NoteCard
+            note={item}
+            folderName={item.folderId && folderNameOf ? folderNameOf(item.folderId) : undefined}
+            onPress={() =>
+              router.push({ pathname: '/note/[id]', params: vault ? { id: item.id, vault: '1' } : { id: item.id } })
+            }
+          />
+        );
+        if (!onTrash) return card;
+        return (
+          <SwipeToDelete
+            confirmTitle="Mettre à la corbeille ?"
+            confirmMessage={`« ${item.title || 'Sans titre'} » sera ${vault ? 'dans la corbeille du Coffre' : 'dans la corbeille'} pendant 30 jours, puis effacée.`}
+            confirmLabel="Corbeille"
+            onConfirm={() => trash(item)}
+          >
+            {card}
+          </SwipeToDelete>
+        );
+      }}
       ListEmptyComponent={loaded ? <Text style={styles.empty}>{emptyText}</Text> : undefined}
     />
   );

@@ -5,6 +5,11 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
  *   manifest.json  — format, version, date, compteurs
  *   data.json      — dossiers, étiquettes, notes, liens, images (métadonnées)
  *   images/…       — les fichiers images, aux chemins référencés dans data.json
+ *   vault/…        — les images du Coffre, restées chiffrées avec la clé du Coffre
+ *
+ * Le Coffre (V1.4) est exporté tel quel, chiffré : sa clé enveloppée par le
+ * code du Coffre et ses notes chiffrées. Le restaurer demande donc le mot de
+ * passe de la sauvegarde PUIS le code du Coffre.
  */
 
 export const BACKUP_FORMAT = 'mesnotes-backup';
@@ -30,6 +35,8 @@ export interface BackupNote {
   /** Absents des sauvegardes antérieures à la V1.2. */
   bg_color?: string | null;
   bg_image?: string | null;
+  /** Date de mise à la corbeille ; absente des sauvegardes antérieures à la V1.5. */
+  deleted_at?: number | null;
 }
 export interface BackupNoteTag {
   note_id: string;
@@ -45,19 +52,30 @@ export interface BackupImage {
   created_at: number;
 }
 
+/** Coffre tel que stocké sur le téléphone : tout y est chiffré. */
+export interface BackupVault {
+  /** Réglage « vault:key » (JSON de VaultKeyRecord), ou null s'il n'y avait pas de Coffre. */
+  key: string | null;
+  /** deleted_at : corbeille du Coffre (absente des sauvegardes antérieures à la V1.5). */
+  notes: { id: string; data: string; deleted_at?: number | null }[];
+}
+
 export interface BackupData {
   folders: BackupFolder[];
   tags: BackupTag[];
   notes: BackupNote[];
   noteTags: BackupNoteTag[];
   images: BackupImage[];
+  /** Absent des sauvegardes antérieures à la V1.4. */
+  vault?: BackupVault;
 }
 
 export interface BackupManifest {
   format: typeof BACKUP_FORMAT;
   version: number;
   createdAt: number;
-  counts: { notes: number; folders: number; tags: number; images: number };
+  /** vaultNotes : absent des sauvegardes antérieures à la V1.4. */
+  counts: { notes: number; folders: number; tags: number; images: number; vaultNotes?: number };
 }
 
 export type BackupErrorCode =
@@ -91,6 +109,7 @@ export function packArchive(
       folders: data.folders.length,
       tags: data.tags.length,
       images: data.images.length,
+      vaultNotes: data.vault?.notes.length ?? 0,
     },
   };
   const entries: Zippable = {
@@ -146,12 +165,14 @@ export function unpackArchive(zip: Uint8Array): {
     isArrayOf(data?.tags, ['id', 'name']) &&
     isArrayOf(data?.notes, ['id', 'title', 'body']) &&
     isArrayOf(data?.noteTags, ['note_id', 'tag_id']) &&
-    isArrayOf(data?.images, ['id', 'note_id', 'file_path']);
+    isArrayOf(data?.images, ['id', 'note_id', 'file_path']) &&
+    (data?.vault === undefined ||
+      ((data.vault.key === null || typeof data.vault.key === 'string') && isArrayOf(data.vault.notes, ['id', 'data'])));
   if (!valid) throw new BackupError('corrupted', 'La sauvegarde est incomplète ou endommagée.');
 
   const files = new Map<string, Uint8Array>();
   for (const [path, bytes] of Object.entries(entries)) {
-    if (path.startsWith('images/')) files.set(path, bytes);
+    if (path.startsWith('images/') || path.startsWith('vault/')) files.set(path, bytes);
   }
   return { manifest, data, files };
 }

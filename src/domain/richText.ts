@@ -49,12 +49,15 @@ export function plainTextToHtml(text: string): string {
     .join('');
 }
 
-const IMG_SRC = /<img\b[^>]*?\ssrc="(images\/[^"?#]+)[^"]*"/gi;
-
-/** Chemins des images (« images/… ») insérées dans le texte, dans l'ordre, sans doublon. */
-export function extractImagePaths(html: string): string[] {
+/**
+ * Chemins des images insérées dans le texte, dans l'ordre, sans doublon.
+ * `dir` : dossier des images (« images » pour les notes, « vault-open » pour
+ * les notes du Coffre, dont les images déchiffrées y sont placées).
+ */
+export function extractImagePaths(html: string, dir = 'images'): string[] {
+  const imgSrc = new RegExp(`<img\\b[^>]*?\\ssrc="(${dir}\\/[^"?#]+)[^"]*"`, 'gi');
   const paths: string[] = [];
-  for (const match of html.matchAll(IMG_SRC)) {
+  for (const match of html.matchAll(imgSrc)) {
     if (!paths.includes(match[1])) paths.push(match[1]);
   }
   return paths;

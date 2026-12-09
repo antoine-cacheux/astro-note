@@ -10,8 +10,8 @@ Astro Note est une application Android de prise de notes **100 % locale et priv�
 (Expo SDK 58, React Native, TypeScript, SQLite). Aucune donnée ne quitte le téléphone :
 pas de compte, pas de serveur, pas de permission Internet dans l'APK.
 
-État au 8 décembre 2026 : **V1.3 terminée**, sur `master`, installée en APK signé sur le
-téléphone de l'utilisateur et testée par lui (widget compris).
+État au 9 décembre 2026 : **V1.4 (Coffre chiffré)** et **V1.5 (corbeille)** développées sur la branche `v1.4` ;
+V1.3 sur `master`, installée en APK signé sur le téléphone de l'utilisateur.
 
 | Version | Contenu |
 |---|---|
@@ -19,6 +19,8 @@ téléphone de l'utilisateur et testée par lui (widget compris).
 | V1.1 | Menu à onglets, éditeur de texte riche (TenTap), sauvegarde chiffrée `.mesnotes` |
 | V1.2 | Images dans le texte (taille, recadrage, position), fond de note, thèmes Classique / Kawaii / Galaxie |
 | V1.3 | Nom « Astro Note » et icône, widget Android, APK signé, corrections d'une revue de code |
+| V1.4 | Coffre : notes chiffrées (code du Coffre + empreinte), fermeture automatique, sauvegarde du Coffre chiffré |
+| V1.5 | Corbeille 30 jours (Coffre compris), glisser pour supprimer, transitions d'écran sans superposition |
 
 ## Choix faits avec l'utilisateur (ne pas les remettre en cause sans lui demander)
 
@@ -30,6 +32,11 @@ téléphone de l'utilisateur et testée par lui (widget compris).
   aperçu du contenu, refus d'une sauvegarde vide, copie de secours annulable).
 - **Dossiers** sur un seul niveau ; supprimer un dossier ne supprime pas ses notes.
 - **Interface en français** uniquement.
+- **Coffre** (V1.4) : un seul dossier spécial ; notes et images **chiffrées** (AES-256-GCM),
+  clé tirée d'un **code propre au Coffre** ; empreinte pour l'usage courant (pas le PIN du
+  téléphone : le Keystore ne l'accepte pas pour une clé liée à l'empreinte). Code oublié sans
+  sauvegarde = notes perdues : c'est voulu et dit à l'utilisateur. Le Coffre reste chiffré
+  dans les sauvegardes `.mesnotes` (il faut le mot de passe de la sauvegarde PUIS le code).
 - **Thème « Galaxie »** inspiré du space opera, sans nom, logo ni police d'une œuvre existante.
 - **Compilation locale** de l'APK (pas EAS) pour que le code et la clé restent sur le PC.
 - **Identifiant Android** : `com.astronote.app` (ne plus le changer : ce serait une autre app).
@@ -104,6 +111,29 @@ Pendant la V1.1, des notes ont disparu du téléphone sans cause certaine (proba
 restaurées depuis Drive. Depuis : aperçu avant import, refus d'une sauvegarde vide, copie
 de secours avant remplacement. **Toute modification de l'import doit garder ces protections
 et leurs tests** (`tests/backup.test.ts`).
+
+## Coffre : points d'attention
+
+- Logique pure et testée : `src/vault/vaultCrypto.ts`, `src/vault/vaultRepo.ts`,
+  `tests/vault.test.ts`. Côté app : `src/vault/session.ts` (clé en mémoire, fermeture
+  automatique, empreinte), `src/data/noteSource.ts` (l'éditeur sert les deux types de notes).
+- Toute action qui fait passer l'app en arrière-plan alors que le Coffre doit rester ouvert
+  (sélecteur de photo, empreinte) passe par `keepVaultOpenDuring`.
+- Les images déchiffrées (`vault-open/`) ne doivent jamais aller dans un cache disque :
+  `imageCachePolicy` pour expo-image ; les copies temporaires de la galerie sont effacées.
+- `FLAG_SECURE` (expo-screen-capture) est actif Coffre ouvert : les captures d'écran
+  (y compris par `adb`) sont noires pendant ce temps.
+
+## Corbeille : points d'attention
+
+- Colonne `deleted_at` (migration v5) sur `notes` et `vault_notes` ; toutes les listes,
+  compteurs, la recherche et le widget ignorent les notes de la corbeille.
+- Purge au démarrage (`RepoProvider`) des notes supprimées depuis plus de 30 jours ; pour le
+  Coffre, faite Coffre fermé (les images chiffrées partent au ménage suivant du Coffre).
+- La date de suppression d'une note du Coffre est en clair (nécessaire à la purge sans code).
+- Les écrans du Stack ont un fond opaque avec le décor dessiné dedans (`screenLayout`) :
+  ne pas remettre `contentStyle` transparent, sinon l'écran précédent se voit pendant les
+  transitions.
 
 ## Pistes pour la suite
 

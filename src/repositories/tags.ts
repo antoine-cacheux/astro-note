@@ -23,7 +23,8 @@ export function createTagsRepo(db: Db, deps: Deps) {
   async function list(): Promise<Tag[]> {
     const rows = await db.all<{ id: string; name: string; note_count: number }>(
       `SELECT t.id, t.name,
-              (SELECT count(*) FROM note_tags nt WHERE nt.tag_id = t.id) AS note_count
+              (SELECT count(*) FROM note_tags nt JOIN notes n ON n.id = nt.note_id
+               WHERE nt.tag_id = t.id AND n.deleted_at IS NULL) AS note_count
        FROM tags t ORDER BY t.name COLLATE NOCASE`,
     );
     return rows.map((r) => ({ id: r.id, name: r.name, noteCount: r.note_count }));

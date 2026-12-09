@@ -22,7 +22,7 @@ export function createFoldersRepo(db: Db, deps: Deps) {
   async function list(): Promise<Folder[]> {
     const rows = await db.all<{ id: string; name: string; created_at: number; note_count: number }>(
       `SELECT f.id, f.name, f.created_at,
-              (SELECT count(*) FROM notes n WHERE n.folder_id = f.id) AS note_count
+              (SELECT count(*) FROM notes n WHERE n.folder_id = f.id AND n.deleted_at IS NULL) AS note_count
        FROM folders f ORDER BY f.name COLLATE NOCASE`,
     );
     return rows.map((r) => ({
@@ -58,7 +58,7 @@ export function createFoldersRepo(db: Db, deps: Deps) {
 
   /** Nombre de notes rangées dans aucun dossier. */
   async function countUnfiled(): Promise<number> {
-    const row = await db.get<{ n: number }>('SELECT count(*) AS n FROM notes WHERE folder_id IS NULL');
+    const row = await db.get<{ n: number }>('SELECT count(*) AS n FROM notes WHERE folder_id IS NULL AND deleted_at IS NULL');
     return row?.n ?? 0;
   }
 

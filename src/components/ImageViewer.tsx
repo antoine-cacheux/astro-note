@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NoteImage } from '../domain/models';
-import { imageUri } from '../services/imageStorage';
+import { imageCachePolicy, imageUri } from '../services/imageStorage';
 import { space } from '../ui/theme';
 import { createStyles } from '../ui/ThemeProvider';
 
@@ -21,7 +21,7 @@ export function ImageViewer({ image, onClose, onDelete }: Props) {
     <Modal statusBarTranslucent navigationBarTranslucent visible={!!image} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         {image && (
-          <Image source={{ uri: imageUri(image.filePath) }} style={styles.image} contentFit="contain" />
+          <Image source={{ uri: imageUri(image.filePath) }} cachePolicy={imageCachePolicy(image.filePath)} style={styles.image} contentFit="contain" />
         )}
         <View style={[styles.bar, { top: insets.top + space.sm }]}>
           <Pressable onPress={onClose} hitSlop={12} style={styles.button} accessibilityLabel="Fermer">

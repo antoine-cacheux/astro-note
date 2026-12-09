@@ -9,6 +9,10 @@ interface Props {
   visible: boolean;
   folders: Folder[];
   selectedId: string | null;
+  /** La note est dans le Coffre. */
+  vaultSelected?: boolean;
+  /** Ranger la note dans le Coffre (absent : pas de ligne « Coffre »). */
+  onSelectVault?: () => void;
   onSelect: (folderId: string | null) => void;
   onCreateRequest: () => void;
   onClose: () => void;
@@ -18,6 +22,8 @@ export function FolderPickerModal({
   visible,
   folders,
   selectedId,
+  vaultSelected = false,
+  onSelectVault,
   onSelect,
   onCreateRequest,
   onClose,
@@ -53,9 +59,10 @@ export function FolderPickerModal({
       <View style={[styles.sheet, { paddingBottom: insets.bottom + space.md }]}>
         <Text style={styles.title}>Classer dans un dossier</Text>
         <ScrollView style={{ maxHeight: 360 }}>
-          {row('none', 'Sans dossier', 'inbox', selectedId === null, () => onSelect(null))}
+          {onSelectVault && row('vault', 'Coffre (chiffré)', 'lock', vaultSelected, onSelectVault)}
+          {row('none', 'Sans dossier', 'inbox', !vaultSelected && selectedId === null, () => onSelect(null))}
           {folders.map((f) =>
-            row(f.id, f.name, 'folder-open', selectedId === f.id, () => onSelect(f.id)),
+            row(f.id, f.name, 'folder-open', !vaultSelected && selectedId === f.id, () => onSelect(f.id)),
           )}
         </ScrollView>
         {row('new', 'Nouveau dossier…', 'create-new-folder', false, onCreateRequest, true)}

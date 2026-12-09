@@ -1,5 +1,4 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync, getRandomBytes } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { BackupError, unpackArchive, type BackupManifest } from '../backup/archive';
@@ -9,43 +8,17 @@ import {
   type ImageFiles,
   type ImportMode,
   type ImportSummary,
+  type VaultRekey,
 } from '../backup/backup';
-import { decryptBackup, encryptBackup, isEncryptedBackup, type AesGcm, type CryptoDeps } from '../backup/crypto';
+import { decryptBackup, encryptBackup, isEncryptedBackup } from '../backup/crypto';
+import { cryptoDeps } from './expoCrypto';
 import type { Db, Deps } from '../db/types';
-import { deleteOrphanImages } from './imageStorage';
+import { appFiles, deleteOrphanImages } from './imageStorage';
 
-/** AES-256-GCM natif (expo-crypto). Format : chiffré ‖ tag de 16 octets. */
-const expoAes: AesGcm = {
-  async encrypt(key, nonce, plaintext, aad) {
-    const k = await AESEncryptionKey.import(key);
-    const sealed = await aesEncryptAsync(plaintext, k, {
-      nonce: { bytes: nonce },
-      tagLength: 16,
-      additionalData: aad,
-    });
-    return sealed.ciphertext({ includeTag: true });
-  },
-  async decrypt(key, nonce, data, aad) {
-    const k = await AESEncryptionKey.import(key);
-    const sealed = AESSealedData.fromParts(nonce, data, 16);
-    return aesDecryptAsync(sealed, k, { output: 'bytes', additionalData: aad });
-  },
-};
 
-const cryptoDeps: CryptoDeps = { aes: expoAes, randomBytes: getRandomBytes };
 
 /** Accès aux images dans le dossier privé de l'app. */
-const appImageFiles: ImageFiles = {
-  async read(path) {
-    const file = new File(Paths.document, path);
-    return file.exists ? file.bytes() : null;
-  },
-  async write(path, bytes) {
-    const file = new File(Paths.document, path);
-    file.create({ intermediates: true, overwrite: true });
-    await file.write(bytes);
-  },
-};
+const appImageFiles: ImageFiles = appFiles;
 
 /** Étape affichée à l'écran ; null = rien à afficher (ex. menu de partage ouvert). */
 export type Step = { label: string; progress?: number } | null;
@@ -161,10 +134,11 @@ export async function applyBackup(
   archive: Uint8Array,
   mode: ImportMode,
   onStep: (step: Step) => void,
+  options: { vaultRekey?: VaultRekey } = {},
 ): Promise<ImportSummary> {
   if (mode === 'merge') {
     onStep({ label: 'Fusion…' });
-    return importArchive(db, appImageFiles, archive, 'merge', deps);
+    return importArchive(db, appImageFiles, archive, 'merge', deps, { vaultRekey: options.vaultRekey });
   }
   onStep({ label: 'Copie de secours des notes actuelles…' });
   const current = await exportArchive(db, appImageFiles, Date.now());

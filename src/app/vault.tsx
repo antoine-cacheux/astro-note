@@ -1,0 +1,176 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Chip } from '../components/Chip';
+import { Fab } from '../components/Fab';
+import { NoteList } from '../components/NoteList';
+import { VaultAccess } from '../components/VaultAccess';
+import { useVault } from '../data/RepoProvider';
+import { enqueueWrite, whenWritesIdle } from '../data/writeQueue';
+import type { NoteSummary } from '../domain/models';
+import { useDebounced } from '../hooks/useDebounced';
+import { space } from '../ui/theme';
+import { createStyles, useTheme } from '../ui/ThemeProvider';
+import { lockVault, useVaultOpen } from '../vault/session';
+
+/** Le Coffre : ouverture (ou création), puis ses notes. */
+export default function VaultScreen() {
+  const t = useTheme();
+  const router = useRouter();
+  const open = useVaultOpen();
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: 'Coffre',
+          headerRight: open
+            ? () => (
+                <View style={{ flexDirection: 'row', gap: space.lg }}>
+                  <Pressable
+                    onPress={() => router.push({ pathname: '/trash', params: { vault: '1' } })}
+                    hitSlop={10}
+                    accessibilityLabel="Corbeille du Coffre"
+                  >
+                    <MaterialIcons name="delete-outline" size={24} color={t.colors.text} />
+                  </Pressable>
+                  <Pressable onPress={() => lockVault()} hitSlop={10} accessibilityLabel="Verrouiller le Coffre">
+                    <MaterialIcons name="lock-outline" size={24} color={t.colors.text} />
+                  </Pressable>
+                </View>
+              )
+            : undefined,
+        }}
+      />
+      {open ? (
+        <VaultNotes />
+      ) : (
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+            <VaultAccess />
+          </ScrollView>
+        </KeyboardAvoidingView>
+      )}
+    </>
+  );
+}
+
+function VaultNotes() {
+  const t = useTheme();
+  const styles = useStyles();
+  const vault = useVault();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounced(search, 250);
+  const [tag, setTag] = useState<string | undefined>();
+  const [tags, setTags] = useState<string[]>([]);
+  const [notes, setNotes] = useState<NoteSummary[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const requestId = useRef(0);
+
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    await whenWritesIdle();
+    const [n, names] = await Promise.all([vault.list({ search: debouncedSearch, tag }), vault.tagNames()]);
+    // Vignettes et photos de fond : déchiffrées avant l'affichage.
+    await vault.openFiles(n.flatMap((note) => [note.coverPath, note.bgImage]));
+    if (id !== requestId.current) return;
+    if (tag && !names.includes(tag)) setTag(undefined);
+    setNotes(n);
+    setTags(names);
+    setLoaded(true);
+  }, [vault, debouncedSearch, tag]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load().catch((e) => console.error('Chargement du Coffre', e));
+    }, [load]),
+  );
+
+  const query = debouncedSearch.trim();
+  const header = (
+    <View>
+      <View style={styles.searchBox}>
+        <MaterialIcons name="search" size={20} color={t.colors.textMuted} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Rechercher dans le Coffre"
+          placeholderTextColor={t.colors.textMuted}
+          style={styles.searchInput}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {!!search && (
+          <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityLabel="Effacer la recherche">
+            <MaterialIcons name="close" size={20} color={t.colors.textMuted} />
+          </Pressable>
+        )}
+      </View>
+      {tags.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+          style={styles.chipsRow}
+          keyboardShouldPersistTaps="handled"
+        >
+          {tags.map((name) => (
+            <Chip key={name} label={`#${name}`} selected={tag === name} onPress={() => setTag(tag === name ? undefined : name)} />
+          ))}
+        </ScrollView>
+      )}
+      <Text style={styles.hint}>
+        <MaterialIcons name="lock" size={13} color={t.colors.textMuted} /> Chiffré sur le téléphone. Le Coffre se
+        referme dès que vous quittez l’app.
+      </Text>
+    </View>
+  );
+
+  return (
+    <View style={styles.screen}>
+      <NoteList
+        vault
+        notes={notes}
+        onTrash={async (n) => {
+          await enqueueWrite(() => vault.trash(n.id));
+          await load();
+        }}
+        loaded={loaded}
+        header={header}
+        emptyText={
+          query
+            ? `Aucune note du Coffre ne correspond à « ${query} ».`
+            : tag
+              ? 'Aucune note avec cette étiquette.'
+              : 'Le Coffre est vide.\nAppuyez sur + pour y créer une note, ou rangez-y une note existante depuis son dossier.'
+        }
+      />
+      <Fab
+        bottom={insets.bottom + space.xl}
+        onPress={() => router.push({ pathname: '/note/[id]', params: { id: 'new', vault: '1' } })}
+      />
+    </View>
+  );
+}
+
+const useStyles = createStyles((t) => ({
+  screen: { flex: 1 },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    marginTop: space.sm,
+    paddingHorizontal: space.md,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: t.colors.border,
+  },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: t.colors.text },
+  chipsRow: { flexGrow: 0, marginTop: space.sm, marginHorizontal: -space.lg },
+  chips: { gap: space.sm, paddingHorizontal: space.lg },
+  hint: { color: t.colors.textMuted, fontSize: 12, marginTop: space.md, marginBottom: space.sm },
+}));

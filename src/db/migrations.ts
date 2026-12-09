@@ -90,6 +90,24 @@ export const MIGRATIONS: Migration[] = [
       await db.run('UPDATE notes SET body = ? WHERE id = ?', [imagesToHtml(paths) + note.body, noteId]);
     }
   },
+
+  // v4 : Coffre. Chaque note du Coffre est une seule valeur chiffrée (titre,
+  // texte, étiquettes, fond, dates) : rien n'y est lisible sans la clé.
+  `
+  CREATE TABLE vault_notes (
+    id   TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL
+  );
+  `,
+
+  // v5 : corbeille. Une note supprimée garde tout (texte, images, étiquettes)
+  // avec sa date de suppression ; elle est effacée pour de bon après 30 jours.
+  // Pour le Coffre, la date reste en clair (le ménage se fait Coffre fermé).
+  `
+  ALTER TABLE notes ADD COLUMN deleted_at INTEGER;
+  CREATE INDEX idx_notes_deleted ON notes(deleted_at);
+  ALTER TABLE vault_notes ADD COLUMN deleted_at INTEGER;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

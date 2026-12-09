@@ -12,6 +12,7 @@ import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
 import type { Folder, NoteSummary } from '../../domain/models';
 import { space } from '../../ui/theme';
 import { createStyles, useTheme } from '../../ui/ThemeProvider';
+import { refreshNoteWidgets } from '../../widget/refresh';
 
 /** Notes d'un dossier (id « none » = notes sans dossier). */
 export default function FolderScreen() {
@@ -80,6 +81,11 @@ export default function FolderScreen() {
         notes={notes}
         loaded={loaded}
         header={<View style={{ height: space.sm }} />}
+        onTrash={async (n) => {
+          await enqueueWrite(() => repos.notes.trash(n.id));
+          refreshNoteWidgets();
+          await load();
+        }}
         emptyText={unfiled ? 'Toutes vos notes sont rangées.' : 'Ce dossier est vide.\nAppuyez sur + pour y créer une note.'}
       />
       <Fab

@@ -3,13 +3,18 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.3)
+## Fonctionnalités (V1.5)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
 - **Dossiers** : « Sans dossier » et chaque dossier avec son nombre de notes ; ouvrir un
   dossier liste ses notes, et le bouton + y crée directement une note.
 - Créer, modifier, supprimer une note (titre + texte), avec **sauvegarde automatique**.
+- **Glisser pour supprimer** : dans les listes, faire glisser une carte vers la gauche ou la
+  droite fait apparaître une poubelle ; il faut aller jusqu'au bout, puis confirmer.
+- **Corbeille** (Dossiers → Corbeille ; Coffre → icône poubelle pour la corbeille du Coffre) :
+  les notes supprimées y restent 30 jours (restaurer, supprimer définitivement, vider), puis
+  sont effacées au démarrage suivant. Elles sont incluses dans les sauvegardes.
 - **Texte mis en forme** : titres (T1–T3), gras, italique, souligné, barré, couleur du texte,
   surlignage, listes à puces ou numérotées, cases à cocher, citation, annuler/rétablir.
   La barre de mise en forme apparaît au-dessus du clavier pendant la saisie du texte.
@@ -32,6 +37,15 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   texte ouvre la note. Pour changer de note : appui long sur le widget → « Reconfigurer ».
   Plusieurs widgets peuvent afficher des notes différentes. Le widget suit le thème de
   l'app et la couleur de fond de la note.
+- **Coffre** (onglet Dossiers, en tête) : notes **chiffrées** sur le téléphone, protégées par un
+  code propre au Coffre (6 caractères minimum), ou par l'**empreinte** une fois activée.
+  On y range une note (ou on l'en sort) depuis le choix du dossier de la note. Le Coffre se
+  **referme dès qu'on quitte l'app** ; tant qu'il est ouvert, les captures d'écran sont
+  bloquées et l'aperçu dans les apps récentes est masqué. Ses notes n'apparaissent ni dans
+  l'accueil, ni dans la recherche générale, ni dans les étiquettes, ni dans le widget ; une
+  recherche est possible dans le Coffre ouvert. Réglages → Coffre : changer le code,
+  empreinte, verrouiller. **Code oublié = notes du Coffre perdues** (sauf sauvegarde dont on
+  connaît le code).
 - Classer les notes dans des **dossiers** (un niveau) et leur ajouter des **étiquettes**.
 - **Recherche** par mots-clés dans le titre et le texte : insensible à la casse et aux accents (« ete » trouve « Été »), tous les mots doivent être présents.
 - Dossiers et étiquettes : créer, renommer, supprimer (dossiers dans l'onglet Dossiers,
@@ -52,6 +66,13 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
 
 **Le mot de passe est indispensable** : sans lui, la sauvegarde est illisible, y compris
 pour vous. Il n'est conservé nulle part.
+
+**Coffre** : la sauvegarde contient le Coffre **tel qu'il est stocké, chiffré** (sans avoir à
+l'ouvrir). Après restauration, il s'ouvre avec le **code qu'il avait lors de la sauvegarde**.
+« Tout remplacer » remplace aussi le Coffre (une sauvegarde antérieure à la V1.4 le laisse
+intact). « Fusionner » reprend le Coffre de la sauvegarde si le téléphone n'en a pas, ajoute
+ses notes absentes s'il s'agit du même Coffre, et sinon demande le code du Coffre de la
+sauvegarde pour rechiffrer ses notes avec le Coffre du téléphone (ou les ignore).
 
 Format du fichier : en-tête `MESNOTES`, version, paramètres de dérivation de clé
 **scrypt** (N = 2^15, r = 8, p = 1) et sel aléatoire, puis une archive zip (`manifest.json`,
@@ -137,6 +158,24 @@ Les tests couvrent la création / modification / suppression des notes, les doss
 étiquettes, les images (côté base), la recherche (accents, casse, plusieurs mots, caractères
 `%` et `_`) et les migrations.
 
+## Coffre : fonctionnement
+
+- Une **clé maîtresse** aléatoire (256 bits) chiffre en **AES-256-GCM** chaque note du Coffre
+  (titre, texte, étiquettes, fond, dates : une seule valeur dans la table `vault_notes`) et
+  chaque image (`vault/<nom>`). L'identifiant de la note ou de l'image est authentifié : un
+  chiffré déplacé est refusé.
+- La clé maîtresse est **enveloppée** par une clé tirée du code (scrypt N = 2^15, r = 8, p = 1)
+  et rangée dans le réglage `vault:key`. Changer de code ne rechiffre rien.
+- **Empreinte** : une copie de la clé maîtresse est gardée par `expo-secure-store` dans le
+  Keystore d'Android, avec `requireAuthentication` (empreinte « forte » uniquement : Android
+  n'accepte pas le PIN du téléphone pour ce type de clé). Ajouter une empreinte au téléphone
+  efface cette copie : l'app redemande alors le code, puis réactive l'empreinte.
+- Coffre ouvert : la clé n'existe qu'en mémoire ; les images nécessaires sont déchiffrées dans
+  `vault-open/` (dossier privé de l'app), effacé à la fermeture et au démarrage. Le cache
+  d'images ne les garde qu'en mémoire.
+- Fermeture automatique en passant en arrière-plan, sauf pendant le choix d'une photo ou la
+  confirmation d'empreinte lancés par l'app (`keepVaultOpenDuring`).
+
 ## Confidentialité
 
 - Aucune dépendance réseau, aucun appel à un service externe, aucun compte, aucune télémétrie.
@@ -154,12 +193,15 @@ src/
 │  ├─ _layout.tsx        pile de navigation + ouverture de la base
 │  ├─ (tabs)/            menu du bas : index (Accueil), folders, settings
 │  ├─ folder/[id].tsx    notes d'un dossier (« none » = sans dossier)
-│  ├─ note/[id].tsx      éditeur riche (id « new » = création paresseuse)
+│  ├─ note/[id].tsx      éditeur riche (id « new » = création paresseuse ; vault=1 : note du Coffre)
+│  ├─ vault.tsx          Coffre : création, ouverture, liste de ses notes
 │  └─ tags.tsx           gestion des étiquettes
 ├─ db/                   interface Db, adaptateur expo-sqlite, migrations
 ├─ repositories/         logique métier : notes, folders, tags, images, settings
 ├─ backup/               archive zip, chiffrement, export / import (testés)
 ├─ domain/               modèles, normalisation du texte, formats, contenu du widget
+├─ vault/                Coffre : chiffrement (vaultCrypto), notes chiffrées (vaultRepo),
+│                        session, empreinte et fermeture automatique (session)
 ├─ widget/               widget Android : rendu, touchers, écran de choix, mises à jour
 ├─ services/             fichiers images, sauvegarde côté téléphone (partage, sélection)
 ├─ data/                 contexte React des dépôts, file d'écriture
@@ -182,7 +224,8 @@ La logique métier ne dépend que d'une petite interface `Db` : le même code to
 | `tags`        | `id`, `name` (unique, sans casse) |
 | `note_tags`   | `note_id` → notes (CASCADE), `tag_id` → tags (CASCADE) |
 | `note_images` | `id`, `note_id` → notes (CASCADE), `file_path` (relatif), `width`, `height`, `position` — index des images du texte, recalculé à chaque enregistrement (vignette, nettoyage des fichiers) |
-| `settings`    | `key`, `value` (ex. date du dernier export, thème, `widget:<id>` → note affichée) |
+| `settings`    | `key`, `value` (ex. date du dernier export, thème, `widget:<id>` → note affichée, `vault:key` clé du Coffre enveloppée, `vault:biometric`) |
+| `vault_notes` | `id`, `data` (note du Coffre chiffrée, base64) |
 
 Version du schéma dans `PRAGMA user_version` ; nouvelles migrations à ajouter à la fin de
 `src/db/migrations.ts`.
@@ -202,6 +245,9 @@ Version du schéma dans `PRAGMA user_version` ; nouvelles migrations à ajouter 
   fichier a bien été enregistré dans Drive : « Dernier export » indique la création du fichier.
 - L'export et l'import se font en mémoire : avec plusieurs centaines de Mo de photos,
   un téléphone modeste peut manquer de mémoire.
+- Coffre : la recherche n'y porte que sur le Coffre ouvert (pas dans l'accueil) ; ses notes
+  ne peuvent pas être affichées dans le widget. Le nombre de notes du Coffre reste visible
+  sans l'ouvrir. Pas de PIN du téléphone pour ouvrir le Coffre (empreinte ou code).
 - L'éditeur de texte est une page web locale (WebView, sans accès réseau) : son premier
   affichage prend une fraction de seconde.
 - Sur Android, si le système ferme l'app pendant la prise de photo (mémoire faible),

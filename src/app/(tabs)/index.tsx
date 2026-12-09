@@ -6,11 +6,12 @@ import { Chip } from '../../components/Chip';
 import { Fab } from '../../components/Fab';
 import { NoteList } from '../../components/NoteList';
 import { useRepos } from '../../data/RepoProvider';
-import { whenWritesIdle } from '../../data/writeQueue';
+import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
 import type { Folder, NoteSummary, Tag } from '../../domain/models';
 import { useDebounced } from '../../hooks/useDebounced';
 import { space } from '../../ui/theme';
 import { createStyles, useTheme } from '../../ui/ThemeProvider';
+import { refreshNoteWidgets } from '../../widget/refresh';
 
 /** Accueil : recherche, filtres par étiquette, notes les plus récentes en premier. */
 export default function HomeScreen() {
@@ -109,6 +110,11 @@ export default function HomeScreen() {
         loaded={loaded}
         header={header}
         folderNameOf={(id) => folderNames.get(id)}
+        onTrash={async (n) => {
+          await enqueueWrite(() => repos.notes.trash(n.id));
+          refreshNoteWidgets();
+          await load();
+        }}
         emptyText={
           query
             ? `Aucune note ne correspond à « ${query} ».`

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatNoteDate } from '../domain/format';
 import type { NoteSummary } from '../domain/models';
-import { imageUri } from '../services/imageStorage';
+import { imageCachePolicy, imageUri } from '../services/imageStorage';
 import { photoVeil } from '../ui/noteBackgrounds';
 import { space, NOTE_TEXT_ON_COLOR } from '../ui/theme';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
@@ -11,10 +11,12 @@ import { createStyles, useTheme } from '../ui/ThemeProvider';
 interface Props {
   note: NoteSummary;
   folderName?: string;
+  /** Remplace la date de modification (ex. « effacée dans 12 jours »). */
+  dateText?: string;
   onPress: () => void;
 }
 
-export function NoteCard({ note, folderName, onPress }: Props) {
+export function NoteCard({ note, folderName, dateText, onPress }: Props) {
   const t = useTheme();
   // Fond de note (toujours clair) : texte foncé, même en thème sombre.
   const onNote = note.bgColor || note.bgImage ? { color: NOTE_TEXT_ON_COLOR } : null;
@@ -33,7 +35,7 @@ export function NoteCard({ note, folderName, onPress }: Props) {
     >
       {note.bgImage && (
         <View style={styles.bgLayer} pointerEvents="none">
-          <Image source={{ uri: imageUri(note.bgImage) }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={{ uri: imageUri(note.bgImage) }} cachePolicy={imageCachePolicy(note.bgImage)} style={StyleSheet.absoluteFill} contentFit="cover" />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: photoVeil(note.bgColor ?? '#FFFFFF') }]} />
         </View>
       )}
@@ -47,7 +49,7 @@ export function NoteCard({ note, folderName, onPress }: Props) {
           </Text>
         )}
         <View style={styles.meta}>
-          <Text style={[styles.metaText, onNoteMuted]}>{formatNoteDate(note.updatedAt)}</Text>
+          <Text style={[styles.metaText, onNoteMuted]}>{dateText ?? formatNoteDate(note.updatedAt)}</Text>
           {folderName && (
             <View style={styles.metaItem}>
               <MaterialIcons name="folder-open" size={13} color={mutedIcon} />
@@ -70,7 +72,7 @@ export function NoteCard({ note, folderName, onPress }: Props) {
         </View>
       </View>
       {note.coverPath && (
-        <Image source={{ uri: imageUri(note.coverPath) }} style={styles.thumb} contentFit="cover" />
+        <Image source={{ uri: imageUri(note.coverPath) }} cachePolicy={imageCachePolicy(note.coverPath)} style={styles.thumb} contentFit="cover" />
       )}
     </Pressable>
   );

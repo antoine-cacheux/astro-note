@@ -75,7 +75,7 @@ export async function loadWidgetState(widgetId: number): Promise<WidgetState> {
   const noteId = await repos.settings.get(widgetKey(widgetId));
   if (!noteId) return { kind: 'unconfigured', theme };
   const note = await repos.notes.getById(noteId);
-  if (!note) return { kind: 'missing', theme };
+  if (!note || note.deletedAt !== null) return { kind: 'missing', theme };
   return {
     kind: 'note',
     theme,
@@ -88,7 +88,7 @@ export async function toggleWidgetTask(noteId: string, taskIndex: number): Promi
   const { db, repos } = await widgetStore();
   await db.transaction(async () => {
     const note = await repos.notes.getById(noteId);
-    if (!note) return;
+    if (!note || note.deletedAt !== null) return;
     const body = toggleTaskInHtml(note.body, taskIndex);
     if (body !== null) await repos.notes.update(noteId, { body });
   });

@@ -33,6 +33,8 @@ export interface Note {
   /** Fond de la note : couleur (#RRGGBB) et/ou photo (chemin « images/… »). */
   bgColor: string | null;
   bgImage: string | null;
+  /** Date de mise à la corbeille (null = note active). */
+  deletedAt: number | null;
 }
 
 export interface NoteSummary {
@@ -48,6 +50,17 @@ export interface NoteSummary {
   tagNames: string[];
   bgColor: string | null;
   bgImage: string | null;
+  /** Date de mise à la corbeille (null = note active). */
+  deletedAt: number | null;
+}
+
+/** Les notes restent 30 jours dans la corbeille, puis sont effacées pour de bon. */
+export const TRASH_RETENTION_DAYS = 30;
+export const TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
+/** Jours restants avant l'effacement définitif d'une note de la corbeille (au moins 0). */
+export function trashDaysLeft(deletedAt: number, now: number): number {
+  return Math.max(0, Math.ceil((deletedAt + TRASH_RETENTION_MS - now) / (24 * 60 * 60 * 1000)));
 }
 
 /** Filtre « dossier » de la liste : tous, sans dossier, ou un dossier précis. */
@@ -58,6 +71,8 @@ export interface NoteQuery {
   tagId?: string;
   /** Mots-clés : chaque mot doit apparaître dans le titre ou le texte. */
   search?: string;
+  /** true = notes de la corbeille (sinon : notes actives seulement). */
+  trash?: boolean;
 }
 
 export class ValidationError extends Error {

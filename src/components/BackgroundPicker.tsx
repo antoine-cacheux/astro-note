@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { imageUri } from '../services/imageStorage';
+import { imageCachePolicy, imageUri } from '../services/imageStorage';
 import { NOTE_COLORS } from '../ui/noteBackgrounds';
 import { space } from '../ui/theme';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
@@ -55,7 +55,7 @@ export function BackgroundPicker({ visible, bgColor, bgImage, onColor, onPickPho
           <Text style={styles.section}>Photo</Text>
           <View style={styles.photoRow}>
             {bgImage && (
-              <Image source={{ uri: imageUri(bgImage) }} style={styles.preview} contentFit="cover" />
+              <Image source={{ uri: imageUri(bgImage) }} cachePolicy={imageCachePolicy(bgImage)} style={styles.preview} contentFit="cover" />
             )}
             <Pressable onPress={onPickPhoto} style={styles.button} accessibilityRole="button">
               <MaterialIcons name="wallpaper" size={20} color={t.colors.accent} />

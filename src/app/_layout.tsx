@@ -5,7 +5,11 @@ import { AppState, View } from 'react-native';
 import { ThemeBackdrop } from '../components/ThemeBackdrop';
 import { RepoProvider } from '../data/RepoProvider';
 import { ThemeProvider, useTheme } from '../ui/ThemeProvider';
+import { startVaultAutoLock } from '../vault/session';
 import { refreshNoteWidgets } from '../widget/refresh';
+
+// Fermeture automatique du Coffre quand l'app passe en arrière-plan.
+startVaultAutoLock();
 
 export default function RootLayout() {
   return (
@@ -35,14 +39,23 @@ function ThemedStack() {
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
-      <ThemeBackdrop />
       <Stack
+        // Chaque écran a son propre fond opaque, décor compris : pendant
+        // l'animation d'ouverture, le nouvel écran cache aussitôt l'ancien
+        // (avec un fond transparent, le texte de l'écran précédent restait
+        // visible à travers jusqu'à la fin de la transition).
+        screenLayout={({ children }) => (
+          <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+            <ThemeBackdrop />
+            {children}
+          </View>
+        )}
         screenOptions={{
           headerTitleStyle: { fontFamily: t.fonts.bold, fontWeight: t.fonts.bold ? undefined : '600' },
-          headerStyle: { backgroundColor: 'transparent' },
+          headerStyle: { backgroundColor: t.colors.bg },
           headerTintColor: t.colors.text,
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: 'transparent' },
+          contentStyle: { backgroundColor: t.colors.bg },
           headerBackButtonDisplayMode: 'minimal',
         }}
       >
@@ -50,6 +63,8 @@ function ThemedStack() {
         <Stack.Screen name="note/[id]" options={{ title: '' }} />
         <Stack.Screen name="folder/[id]" options={{ title: '' }} />
         <Stack.Screen name="tags" options={{ title: 'Étiquettes' }} />
+        <Stack.Screen name="vault" options={{ title: 'Coffre' }} />
+        <Stack.Screen name="trash" options={{ title: 'Corbeille' }} />
       </Stack>
     </View>
   );

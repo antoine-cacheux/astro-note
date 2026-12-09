@@ -50,6 +50,13 @@
           ]
         }
       ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false,
+          "faceIDPermission": "Astro Note utilise Face ID pour ouvrir le Coffre."
+        }
+      ],
       "./plugins/withReleaseSigning",
       "./plugins/withShortObjectPaths"
     ],

@@ -1,54 +1,9 @@
-import { webcrypto } from 'node:crypto';
 import { BackupError, packArchive, unpackArchive } from '../src/backup/archive';
-import { exportArchive, importArchive, type ImageFiles } from '../src/backup/backup';
-import {
-  decryptBackup,
-  encryptBackup,
-  isEncryptedBackup,
-  type AesGcm,
-  type CryptoDeps,
-} from '../src/backup/crypto';
+import { exportArchive, importArchive } from '../src/backup/backup';
+import { decryptBackup, encryptBackup, isEncryptedBackup } from '../src/backup/crypto';
 import { ValidationError } from '../src/domain/models';
+import { cryptoDeps, FAST_KDF, memoryFiles } from './helpers/memory';
 import { setup } from './helpers/nodeDb';
-
-/** Copie dans un ArrayBuffer « classique », attendu par les types de WebCrypto. */
-const buf = (u: Uint8Array) => new Uint8Array(u) as Uint8Array<ArrayBuffer>;
-
-/** AES-GCM de Node (WebCrypto) : même format que expo-crypto (chiffré ‖ tag 16 octets). */
-const nodeAes: AesGcm = {
-  async encrypt(key, nonce, plaintext, aad) {
-    const k = await webcrypto.subtle.importKey('raw', buf(key), 'AES-GCM', false, ['encrypt']);
-    return new Uint8Array(
-      await webcrypto.subtle.encrypt({ name: 'AES-GCM', iv: buf(nonce), additionalData: buf(aad) }, k, buf(plaintext)),
-    );
-  },
-  async decrypt(key, nonce, data, aad) {
-    const k = await webcrypto.subtle.importKey('raw', buf(key), 'AES-GCM', false, ['decrypt']);
-    return new Uint8Array(
-      await webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: buf(nonce), additionalData: buf(aad) }, k, buf(data)),
-    );
-  },
-};
-const cryptoDeps: CryptoDeps = {
-  aes: nodeAes,
-  randomBytes: (n) => webcrypto.getRandomValues(new Uint8Array(n)),
-};
-/** Paramètres scrypt allégés pour que les tests restent rapides. */
-const FAST_KDF = { logN: 10, r: 8, p: 1 };
-
-/** Système de fichiers en mémoire. */
-function memoryFiles(initial: Record<string, number[]> = {}): ImageFiles & { store: Map<string, Uint8Array> } {
-  const store = new Map<string, Uint8Array>(Object.entries(initial).map(([k, v]) => [k, new Uint8Array(v)]));
-  return {
-    store,
-    async read(path) {
-      return store.get(path) ?? null;
-    },
-    async write(path, bytes) {
-      store.set(path, bytes);
-    },
-  };
-}
 
 async function seedPhone() {
   const ctx = await setup();
