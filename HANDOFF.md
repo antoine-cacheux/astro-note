@@ -10,7 +10,7 @@ Astro Note est une application Android de prise de notes **100 % locale et priv�
 (Expo SDK 58, React Native, TypeScript, SQLite). Aucune donnée ne quitte le téléphone :
 pas de compte, pas de serveur, pas de permission Internet dans l'APK.
 
-État au 9 décembre 2026 : **V1.6** (Coffre chiffré, corbeille, photos allégées) sur `master`, installée en APK
+État au 9 décembre 2026 : **V1.7** (Coffre chiffré, corbeille, thèmes Pixel et Zone) sur `master`, installée en APK
 signé sur le téléphone de l'utilisateur.
 
 | Version | Contenu |
