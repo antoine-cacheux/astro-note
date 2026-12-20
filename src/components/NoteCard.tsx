@@ -28,13 +28,11 @@ export function NoteCard({ note, folderName, dateText, onPress }: Props) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
-        note.bgColor ? { backgroundColor: note.bgColor, borderColor: note.bgColor } : null,
+        note.bgColor ? { backgroundColor: note.bgColor } : null,
         pressed && { opacity: 0.8 },
       ]}
       accessibilityRole="button"
     >
-      {/* Côté obscur : lame rouge allumée le long du bord gauche. */}
-      {t.saber && !note.bgColor && !note.bgImage && <View style={styles.blade} pointerEvents="none" />}
       {note.bgImage && (
         <View style={styles.bgLayer} pointerEvents="none">
           <Image source={{ uri: imageUri(note.bgImage) }} cachePolicy={imageCachePolicy(note.bgImage)} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -87,22 +85,11 @@ const useStyles = createStyles((t) => ({
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
     padding: space.md,
-    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
-    borderColor: t.colors.border,
+    borderWidth: t.outlineWidth,
+    borderColor: t.colors.outline,
     overflow: 'hidden',
-    boxShadow: t.cardShadow,
   },
   bgLayer: StyleSheet.absoluteFill,
-  blade: {
-    position: 'absolute',
-    left: 0,
-    top: space.md,
-    bottom: space.md,
-    width: 2,
-    borderRadius: 1,
-    backgroundColor: t.saber?.core,
-    boxShadow: t.saber ? `0px 0px 6px 2px ${t.saber.blade}` : undefined,
-  },
   content: { flex: 1, gap: space.xs },
   title: { fontSize: 16, fontWeight: '600', color: t.colors.text },
   untitled: { color: t.colors.textMuted, fontStyle: 'italic' },

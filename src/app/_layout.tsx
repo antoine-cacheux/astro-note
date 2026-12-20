@@ -1,7 +1,8 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, View } from 'react-native';
+import { RoundIconButton } from '../components/RoundIconButton';
 import { ScreenTitle } from '../components/ScreenTitle';
 import { ThemeBackdrop } from '../components/ThemeBackdrop';
 import { UndoBar } from '../components/UndoBar';
@@ -70,6 +71,13 @@ function ThemedStack() {
           headerShadowVisible: false,
           contentStyle: { backgroundColor: t.colors.bg },
           headerBackButtonDisplayMode: 'minimal',
+          // Retour : bouton rond à contour, comme les autres boutons d'en-tête.
+          headerLeft: ({ canGoBack }) =>
+            canGoBack ? (
+              <View style={{ marginRight: 8 }}>
+                <RoundIconButton icon="arrow-back" onPress={() => router.back()} accessibilityLabel="Retour" />
+              </View>
+            ) : null,
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

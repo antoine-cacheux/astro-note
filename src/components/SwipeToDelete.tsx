@@ -1,5 +1,4 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { ThemeIcon } from './ThemeIcon';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
@@ -37,16 +36,12 @@ export function SwipeToDelete({ children, confirmTitle, confirmMessage, confirmL
   const leftOpacity = x.interpolate({ inputRange: [0, 24], outputRange: [0, 1], extrapolate: 'clamp' });
   const rightOpacity = x.interpolate({ inputRange: [-24, 0], outputRange: [1, 0], extrapolate: 'clamp' });
   const iconScale = armed ? 1.25 : 1;
-  // Longueur de la lame (0 → 1) : pleine quand le seuil est atteint.
-  const reach = Math.max(1, w * TRIGGER);
-  const leftLength = x.interpolate({ inputRange: [0, reach], outputRange: [0.02, 1], extrapolate: 'clamp' });
-  const rightLength = x.interpolate({ inputRange: [-reach, 0], outputRange: [1, 0.02], extrapolate: 'clamp' });
   const label = armed ? 'Relâchez' : 'Corbeille';
 
-  const ink = armed ? (t.iconSet === 'pixel' ? t.colors.onAccent : '#FFFFFF') : t.colors.danger;
+  const ink = armed ? '#FFFFFF' : t.colors.danger;
   const icon = (
     <Animated.View style={{ transform: [{ scale: iconScale }] }}>
-      {t.iconSet === 'material' ? <MaterialIcons name="delete" size={26} color={ink} /> : <ThemeIcon name="trash" size={26} color={ink} />}
+      <MaterialIcons name="delete" size={26} color={ink} />
     </Animated.View>
   );
   return (
@@ -56,33 +51,7 @@ export function SwipeToDelete({ children, confirmTitle, confirmMessage, confirmL
         setW(e.nativeEvent.layout.width);
       }}
     >
-      {w > 0 && t.saber && (
-        // Côté obscur : une lame rouge s'allume depuis le bord et suit le doigt.
-        <View style={[styles.behind, { backgroundColor: t.colors.chipBg }]} pointerEvents="none">
-          <Animated.View style={[styles.saberSide, { opacity: leftOpacity }]}>
-            <View style={styles.hilt} />
-            <Animated.View
-              style={[
-                styles.saberBlade,
-                armed && styles.saberArmed,
-                { width: w * TRIGGER - 40, transformOrigin: 'left center', transform: [{ scaleX: leftLength }] },
-              ]}
-            />
-          </Animated.View>
-          <Animated.View style={[styles.saberSide, styles.saberRight, { opacity: rightOpacity }]}>
-            <View style={styles.hilt} />
-            <Animated.View
-              style={[
-                styles.saberBlade,
-                armed && styles.saberArmed,
-                { width: w * TRIGGER - 40, transformOrigin: 'right center', transform: [{ scaleX: rightLength }] },
-              ]}
-            />
-          </Animated.View>
-          {armed && <Text style={[styles.label, styles.saberLabel]}>Relâchez</Text>}
-        </View>
-      )}
-      {w > 0 && !t.saber && (
+      {w > 0 && (
         <View style={[styles.behind, { backgroundColor: armed ? t.colors.danger : t.colors.chipBg }]} pointerEvents="none">
           <Animated.View style={[styles.side, { opacity: leftOpacity }]}>
             {icon}
@@ -179,21 +148,5 @@ const useStyles = createStyles((t) => ({
   },
   right: { justifyContent: 'flex-end' },
   label: { color: t.colors.danger, fontWeight: '600', fontSize: 14 },
-  saberSide: {
-    ...StyleSheet.absoluteFill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-  },
-  saberRight: { flexDirection: 'row-reverse' },
-  hilt: { width: 18, height: 8, borderRadius: 2, backgroundColor: '#5A5C66', borderWidth: 1, borderColor: '#8A8D98' },
-  saberBlade: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: t.saber?.core,
-    boxShadow: t.saber ? `0px 0px 8px 2px ${t.saber.blade}` : undefined,
-  },
-  saberArmed: { height: 6, boxShadow: t.saber ? `0px 0px 14px 4px ${t.saber.blade}` : undefined },
-  saberLabel: { position: 'absolute', alignSelf: 'center', left: 0, right: 0, textAlign: 'center', bottom: 6, color: t.colors.accent },
-  labelArmed: { color: t.iconSet === 'pixel' ? t.colors.onAccent : '#FFFFFF' },
+  labelArmed: { color: '#FFFFFF' },
 }));
