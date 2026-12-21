@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { useBridgeState, type EditorBridge } from '@10play/tentap-editor';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -28,7 +28,7 @@ export const HIGHLIGHT_COLORS = [
 ];
 
 export type AstroEditor = EditorBridge & AstroInstance;
-type IconName = keyof typeof MaterialIcons.glyphMap;
+type IconName = keyof typeof Icon.glyphMap;
 
 interface ButtonProps {
   icon?: IconName;
@@ -62,7 +62,7 @@ function ToolButton({ icon, label, labelStyle, active, disabled, wide, onPress, 
       ]}
     >
       {icon ? (
-        <MaterialIcons name={icon} size={22} color={color} />
+        <Icon name={icon} size={22} color={color} />
       ) : (
         <Text style={[styles.label, labelStyle, { color }]}>{label}</Text>
       )}
@@ -139,7 +139,7 @@ function FormatPanel({ editor }: { editor: AstroEditor }) {
       >
         <View style={[styles.colorDot, { backgroundColor: state.activeColor ?? t.colors.text }]} />
         <Text style={styles.colorToggleLabel}>Couleur du texte</Text>
-        <MaterialIcons name={colorsOpen ? 'expand-less' : 'expand-more'} size={22} color={t.colors.text} />
+        <Icon name={colorsOpen ? 'expand-less' : 'expand-more'} size={22} color={t.colors.text} />
       </Pressable>
       {colorsOpen && (
         <>
@@ -188,7 +188,7 @@ function Swatches({
         return (
           <Pressable key={c.name} accessibilityLabel={c.name} accessibilityState={{ selected }} onPress={() => onPick(c.value)} style={styles.swatchTarget}>
             <View style={[styles.swatch, { backgroundColor: c.value ?? t.colors.surface }, selected && styles.swatchSelected]}>
-              {!c.value && <MaterialIcons name={resetIcon} size={16} color={t.colors.textMuted} />}
+              {!c.value && <Icon name={resetIcon} size={16} color={t.colors.textMuted} />}
             </View>
           </Pressable>
         );

@@ -1,4 +1,4 @@
-import type MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import type { IconName } from './Icon';
 
 /**
  * Thèmes : « classic » est le style vert inspiré d'Android (Material You), décliné
@@ -8,7 +8,6 @@ import type MaterialIcons from '@expo/vector-icons/MaterialIcons';
 export type ThemeId = 'classic' | 'classicDark' | 'kawaii';
 /** Thèmes proposés dans les réglages (et enregistrés). */
 export type ThemeChoice = 'classic' | 'kawaii';
-type IconName = keyof typeof MaterialIcons.glyphMap;
 
 export interface ThemeColors {
   /** Fond des écrans. */

@@ -2,13 +2,14 @@ import type { ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Tabs } from 'expo-router';
-import { space, TOUCH_TARGET } from '../ui/theme';
+import { space } from '../ui/theme';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 /** Hauteur de l'îlot et écart avec le bas de l'écran. */
-const ISLAND_HEIGHT = TOUCH_TARGET + 2 * 6;
+const ITEM_HEIGHT = 58;
+const ISLAND_HEIGHT = ITEM_HEIGHT + 2 * 5;
 const ISLAND_GAP = space.md;
 
 /**
@@ -46,7 +47,7 @@ export function IslandTabBar({ state, descriptors, navigateToTab, insets }: TabB
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
             >
-              {options.tabBarIcon?.({ focused, color, size: 22 })}
+              {options.tabBarIcon?.({ focused, color, size: 24 })}
               <Text style={[styles.label, { color }]} numberOfLines={1}>
                 {label}
               </Text>
@@ -65,23 +66,24 @@ const useStyles = createStyles((t) => ({
     alignItems: 'center',
     gap: 2,
     height: ISLAND_HEIGHT,
-    paddingHorizontal: 6,
+    paddingHorizontal: 5,
     borderRadius: t.radius.pill,
     backgroundColor: t.colors.surface,
     borderWidth: t.outlineWidth,
     borderColor: t.colors.outline,
     boxShadow: t.floatShadow,
   },
+  // Icône au-dessus, texte en dessous.
   item: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    height: TOUCH_TARGET,
-    minWidth: TOUCH_TARGET,
+    justifyContent: 'center',
+    gap: 2,
+    height: ITEM_HEIGHT,
+    minWidth: 84,
     paddingHorizontal: space.md,
-    borderRadius: t.radius.pill,
+    borderRadius: ITEM_HEIGHT / 2,
   },
-  active: { backgroundColor: t.colors.accent, paddingHorizontal: space.lg },
+  active: { backgroundColor: t.colors.accent },
   pressed: { backgroundColor: t.colors.chipBg },
-  label: { fontSize: 14, fontWeight: '600' },
+  label: { fontSize: 12, fontWeight: '600' },
 }));

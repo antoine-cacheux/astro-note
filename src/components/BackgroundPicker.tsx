@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { Image } from 'expo-image';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,7 +34,7 @@ export function BackgroundPicker({ visible, bgColor, bgImage, onColor, onPickPho
               accessibilityLabel="Aucune couleur"
               accessibilityState={{ selected: !bgColor }}
             >
-              <MaterialIcons name="format-color-reset" size={20} color={t.colors.textMuted} />
+              <Icon name="format-color-reset" size={20} color={t.colors.textMuted} />
             </Pressable>
             {NOTE_COLORS.map((c) => {
               const selected = bgColor?.toUpperCase() === c.value;
@@ -46,7 +46,7 @@ export function BackgroundPicker({ visible, bgColor, bgImage, onColor, onPickPho
                   accessibilityLabel={c.name}
                   accessibilityState={{ selected }}
                 >
-                  {selected && <MaterialIcons name="check" size={20} color={t.colors.text} />}
+                  {selected && <Icon name="check" size={20} color={t.colors.text} />}
                 </Pressable>
               );
             })}
@@ -58,12 +58,12 @@ export function BackgroundPicker({ visible, bgColor, bgImage, onColor, onPickPho
               <Image source={{ uri: imageUri(bgImage) }} cachePolicy={imageCachePolicy(bgImage)} style={styles.preview} contentFit="cover" />
             )}
             <Pressable onPress={onPickPhoto} style={styles.button} accessibilityRole="button">
-              <MaterialIcons name="wallpaper" size={20} color={t.colors.accent} />
+              <Icon name="wallpaper" size={20} color={t.colors.accent} />
               <Text style={styles.buttonText}>{bgImage ? 'Changer' : 'Choisir une photo'}</Text>
             </Pressable>
             {bgImage && (
               <Pressable onPress={onRemovePhoto} style={styles.button} accessibilityRole="button">
-                <MaterialIcons name="hide-image" size={20} color={t.colors.danger} />
+                <Icon name="hide-image" size={20} color={t.colors.danger} />
                 <Text style={[styles.buttonText, { color: t.colors.danger }]}>Retirer</Text>
               </Pressable>
             )}

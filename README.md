@@ -3,13 +3,17 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.10)
+## Fonctionnalités (V1.11)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
 - **Dossiers** : « Sans dossier » et chaque dossier avec son nombre de notes ; ouvrir un
   dossier liste ses notes, et le bouton + y crée directement une note.
 - Créer, modifier, supprimer une note (titre + texte), avec **sauvegarde automatique**.
+- **Sélection par appui long** : un appui long sur une note la coche ; toucher d'autres notes
+  les ajoute (ou les retire) ; l'îlot en bas permet de les **déplacer** dans un dossier
+  (ou un nouveau dossier) ou de les mettre à la **corbeille**, avec « Annuler ». Même
+  principe dans l'onglet Dossiers pour **renommer** ou **supprimer** des dossiers.
 - **Glisser pour supprimer** : dans les listes, faire glisser une carte vers la gauche ou la
   droite fait apparaître une poubelle ; il faut aller jusqu'au bout, puis confirmer.
 - **Corbeille** (Dossiers → Corbeille ; Coffre → icône poubelle pour la corbeille du Coffre) :
@@ -162,6 +166,13 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 L'icône (une note inclinée entourée d'un anneau, vert forêt sur fond clair) est dans
 `assets/` : `icon.png` et les trois calques de l'icône adaptative Android (premier plan,
 fond, monochrome pour les icônes à thème d'Android).
+
+## Icônes
+
+Les icônes sont celles de **Material Symbols Rounded** (Google, licence Apache 2.0), en
+contour ou pleines (`src/ui/Icon.tsx`). La police est réduite aux icônes utilisées : après
+avoir utilisé un nouveau nom d'icône, la régénérer (instructions en tête de
+`scripts/build-icons.py`).
 
 ## Éditeur de texte
 

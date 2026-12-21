@@ -10,7 +10,7 @@ Astro Note est une application Android de prise de notes **100 % locale et priv�
 (Expo SDK 58, React Native, TypeScript, SQLite). Aucune donnée ne quitte le téléphone :
 pas de compte, pas de serveur, pas de permission Internet dans l'APK.
 
-État au 21 décembre 2026 : **V1.10** en cours (branche `v1.10`) : éditeur personnalisé (tableaux, panneau Aa, recherche dans la note, listes de cases).
+État au 21 décembre 2026 : **V1.11** en cours (branche `v1.11`, partie de `v1.10`) : sélection par appui long, icônes arrondies, poignée des cases réparée.
 `master` = V1.8. Nouvelle clé de signature depuis décembre 2026 (voir « Clé de signature »).
 
 | Version | Contenu |
@@ -26,6 +26,7 @@ pas de compte, pas de serveur, pas de permission Internet dans l'APK.
 | V1.8 | *Galaxie* devient *Côté obscur* (id `galaxy` conservé) : noir et rouge, effets de sabre (`theme.saber`), icônes lumineuses, police Oxanium. *Zone* retiré (`resolveThemeId` : `zone` → `galaxy`). Titres d'en-tête via `ScreenTitle` (plus de « Réglag… ») |
 | V1.9 | Style vert Android 17 (tokens `outline`, `outlineWidth`, rayons 12/20/28, `floatShadow`) clair/sombre selon le système (`classicDark`, choisi à l'affichage : `themeFor`). Thèmes Côté obscur et Pixel retirés (`resolveThemeChoice` : anciens thèmes → *Vert*, réenregistré au démarrage) avec leurs polices, icônes et décors. Menu en îlot (`IslandTabBar`, `useIslandInset`), boutons d'en-tête ronds (`RoundIconButton`), placeholder des listes de cases corrigé, nouvelle icône (note + anneau, vert forêt / sauge). |
 | V1.10 | Éditeur personnalisé : page web compilée depuis `editor-web/` (Vite, `npm run editor:build` → `src/editor/editorHtml.js`, passée à `useEditorBridge({ customSource })`). Pont `astro` (`src/editor/astroProtocol.ts` partagé ; `AstroBridge.ts` côté app, `editor-web/astroWeb.ts` côté page) : tableaux, alignement, titres T4, retraits, recherche (sans accents), croix / poignée / tri « Terminés » des cases, liens et numéros cliquables. Barre d'outils en îlot + panneau Aa (`FormatToolbar.tsx`), `NoteSearchBar`, `TableMenuSheet`. Icône modernisée (fond clair, sans sauge). |
+| V1.11 | Sélection par appui long dans les listes de notes (`NoteList` : prop `selection`, `SelectionBar`, `noteSelection.ts` : corbeille et déplacement annulables) et dans l'onglet Dossiers (renommer, supprimer ; plus de bouton ⋮). Menu principal : texte sous l'icône, icône pleine pour l'onglet actif. Icônes Material Symbols Rounded (`src/ui/Icon.tsx`, police réduite par `scripts/build-icons.py`). Poignée ⠿ à gauche de chaque case, glisser réparé (ombre et barre de dépôt hors de l'éditeur, positions relues dans la note au dépôt). |
 
 ## Choix faits avec l'utilisateur (ne pas les remettre en cause sans lui demander)
 
@@ -111,6 +112,8 @@ fonctionne pas ; les données d'Expo Go sont séparées de celles de l'APK).
 - L'éditeur n'est plus la page par défaut de TenTap : après une modification de
   `editor-web/` ou de `src/editor/astro*.ts`, relancer `npm run editor:build` et commiter
   `src/editor/editorHtml.js`. Le CSS des ponts est injecté par l'app (`ASTRO_EDITOR_CSS`).
+- Dans l'éditeur, ne jamais modifier directement le DOM de la note (classes, styles) : ProseMirror
+  le redessine aussitôt. Passer par des décorations, ou par des éléments ajoutés hors de l'éditeur.
 - Migrations SQLite : à ajouter à la fin de `src/db/migrations.ts` (`PRAGMA user_version`).
 
 ## Incident passé à garder en tête

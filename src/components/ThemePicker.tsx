@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { Pressable, Text, View } from 'react-native';
 import { ThemeIconFor } from './ThemeIcon';
 import { applyThemeFonts, space, THEME_CHOICES, THEMES, themeFor, type Theme } from '../ui/theme';
@@ -34,7 +34,7 @@ export function ThemePicker() {
             )}
             <View style={styles.labelRow}>
               <Text style={styles.name}>{theme.name}</Text>
-              {selected && <MaterialIcons name="check-circle" size={18} color={current.colors.accent} />}
+              {selected && <Icon name="check-circle" size={18} color={current.colors.accent} />}
             </View>
             <Text style={styles.description}>{theme.description}</Text>
           </Pressable>

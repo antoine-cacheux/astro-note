@@ -1,16 +1,22 @@
 /** Styles des ajouts « astro » à l'éditeur (injectés par l'app avec le pont). */
 export const ASTRO_EDITOR_CSS = `
-  /* Ligne de case en cours d'édition : place pour la poignée et la croix. */
+  /* Listes de cases : une marge à gauche pour la poignée « ⠿ » de chaque élément,
+     la croix à droite de la ligne en cours d'édition. */
+  .ProseMirror ul[data-type="taskList"] { padding-left: 24px; }
+  .ProseMirror ul[data-type="taskList"] ul[data-type="taskList"] { padding-left: 24px; }
   .ProseMirror ul[data-type="taskList"] > li { position: relative; }
-  .ProseMirror li.astro-active-item { padding-right: 84px; }
+  .ProseMirror li.astro-active-item { padding-right: 44px; }
   .astro-item-tools { position: absolute; right: -10px; top: -12px; display: flex; z-index: 2; }
-  .astro-tool { width: 46px; height: 48px; display: inline-flex; align-items: center; justify-content: center;
-    font-size: 18px; color: var(--muted); user-select: none; -webkit-user-select: none; cursor: pointer; }
-  .astro-drag { touch-action: none; font-size: 20px; }
-  li.astro-dragging { opacity: 0.85; background: var(--surface, rgba(127,127,127,0.12)); border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.18); z-index: 3; position: relative; }
-  li.astro-drop-before { box-shadow: 0 -2px 0 0 var(--accent); }
-  li.astro-drop-after { box-shadow: 0 2px 0 0 var(--accent); }
+  .astro-tool { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; color: var(--muted); user-select: none; -webkit-user-select: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
+  .astro-drag { position: absolute; left: -38px; top: -8px; width: 38px; height: 40px; touch-action: none;
+    font-size: 18px; opacity: 0.7; cursor: grab; z-index: 2; }
+  .astro-drag-ghost { box-sizing: border-box; position: fixed; z-index: 10; pointer-events: none; padding: 6px 12px 6px 32px;
+    background: var(--surface, #fff); color: var(--text); border-radius: 12px; opacity: 0.95;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .astro-drop-line { position: fixed; z-index: 9; height: 3px; border-radius: 2px; background: var(--accent);
+    pointer-events: none; }
   .astro-done-header { display: block; margin: 10px 0 4px; font-size: 14px; font-weight: 600; color: var(--muted);
     user-select: none; -webkit-user-select: none; cursor: pointer; min-height: 32px; line-height: 32px; }
   .astro-hidden { display: none !important; }

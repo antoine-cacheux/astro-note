@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { space, TOUCH_TARGET } from '../ui/theme';
@@ -25,7 +25,7 @@ export function NoteSearchBar({ count, index, onQuery, onStep, onClose }: Props)
     return () => clearTimeout(timer);
   }, [query, onQuery]);
 
-  const iconButton = (icon: keyof typeof MaterialIcons.glyphMap, label: string, onPress: () => void, disabled = false) => (
+  const iconButton = (icon: keyof typeof Icon.glyphMap, label: string, onPress: () => void, disabled = false) => (
     <Pressable
       onPress={onPress}
       disabled={disabled}
@@ -33,13 +33,13 @@ export function NoteSearchBar({ count, index, onQuery, onStep, onClose }: Props)
       accessibilityLabel={label}
       style={({ pressed }) => [styles.icon, pressed && styles.pressed, disabled && { opacity: 0.3 }]}
     >
-      <MaterialIcons name={icon} size={24} color={t.colors.text} />
+      <Icon name={icon} size={24} color={t.colors.text} />
     </Pressable>
   );
 
   return (
     <View style={styles.bar}>
-      <MaterialIcons name="search" size={22} color={t.colors.textMuted} style={styles.lead} />
+      <Icon name="search" size={22} color={t.colors.textMuted} style={styles.lead} />
       <TextInput
         value={query}
         onChangeText={setQuery}

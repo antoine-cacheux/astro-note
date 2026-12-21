@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { space } from '../ui/theme';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
@@ -22,7 +22,7 @@ export function VaultUnlockModal({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.card}>
           <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityLabel="Fermer">
-            <MaterialIcons name="close" size={22} color={t.colors.textMuted} />
+            <Icon name="close" size={22} color={t.colors.textMuted} />
           </Pressable>
           <ScrollView keyboardShouldPersistTaps="handled">
             {visible && <VaultAccess compact onOpened={onOpened} />}

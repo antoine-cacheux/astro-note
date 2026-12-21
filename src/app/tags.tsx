@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -68,7 +68,7 @@ export default function TagsScreen() {
           )}
           {tags.map((tag) => (
             <View key={tag.id} style={styles.row}>
-              <MaterialIcons name="label-outline" size={20} color={t.colors.textMuted} />
+              <Icon name="label-outline" size={20} color={t.colors.textMuted} />
               <Text style={styles.rowLabel} numberOfLines={1}>
                 {tag.name}
               </Text>
@@ -79,7 +79,7 @@ export default function TagsScreen() {
                 style={styles.iconButton}
                 accessibilityLabel={`Renommer ${tag.name}`}
               >
-                <MaterialIcons name="edit" size={20} color={t.colors.textMuted} />
+                <Icon name="edit" size={20} color={t.colors.textMuted} />
               </Pressable>
               <Pressable
                 onPress={() => confirmDelete(tag)}
@@ -87,7 +87,7 @@ export default function TagsScreen() {
                 style={styles.iconButton}
                 accessibilityLabel={`Supprimer ${tag.name}`}
               >
-                <MaterialIcons name="delete-outline" size={20} color={t.colors.danger} />
+                <Icon name="delete-outline" size={20} color={t.colors.danger} />
               </Pressable>
             </View>
           ))}
@@ -97,7 +97,7 @@ export default function TagsScreen() {
           style={({ pressed }) => [styles.newButton, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
         >
-          <MaterialIcons name="add" size={22} color={t.colors.accent} />
+          <Icon name="add" size={22} color={t.colors.accent} />
           <Text style={styles.newText}>Nouvelle étiquette</Text>
         </Pressable>
       </ScrollView>

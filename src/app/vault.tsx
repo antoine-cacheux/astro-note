@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -67,6 +67,7 @@ function VaultNotes() {
   const [tags, setTags] = useState<string[]>([]);
   const [notes, setNotes] = useState<NoteSummary[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [selecting, setSelecting] = useState(false);
   const requestId = useRef(0);
 
   const load = useCallback(async () => {
@@ -93,7 +94,7 @@ function VaultNotes() {
   const header = (
     <View>
       <View style={styles.searchBox}>
-        <MaterialIcons name="search" size={20} color={t.colors.textMuted} />
+        <Icon name="search" size={20} color={t.colors.textMuted} />
         <TextInput
           value={search}
           onChangeText={setSearch}
@@ -105,7 +106,7 @@ function VaultNotes() {
         />
         {!!search && (
           <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityLabel="Effacer la recherche">
-            <MaterialIcons name="close" size={20} color={t.colors.textMuted} />
+            <Icon name="close" size={20} color={t.colors.textMuted} />
           </Pressable>
         )}
       </View>
@@ -123,7 +124,7 @@ function VaultNotes() {
         </ScrollView>
       )}
       <Text style={styles.hint}>
-        <MaterialIcons name="lock" size={13} color={t.colors.textMuted} /> Chiffré sur le téléphone. Le Coffre se
+        <Icon name="lock" size={13} color={t.colors.textMuted} /> Chiffré sur le téléphone. Le Coffre se
         referme dès que vous quittez l’app.
       </Text>
     </View>
@@ -141,6 +142,21 @@ function VaultNotes() {
         }}
         loaded={loaded}
         header={header}
+        selection={{
+          onTrash: async (chosen) => {
+            await enqueueWrite(async () => {
+              for (const n of chosen) await vault.trash(n.id);
+            });
+            showUndo(chosen.length > 1 ? `${chosen.length} notes mises à la corbeille` : 'Note mise à la corbeille', () =>
+              enqueueWrite(async () => {
+                for (const n of chosen) await vault.restore(n.id);
+              }),
+            );
+            await load();
+          },
+        }}
+        bottomInset={insets.bottom}
+        onSelectionModeChange={setSelecting}
         emptyText={
           query
             ? `Aucune note du Coffre ne correspond à « ${query} ».`
@@ -149,10 +165,12 @@ function VaultNotes() {
               : 'Le Coffre est vide.\nAppuyez sur + pour y créer une note, ou rangez-y une note existante depuis son dossier.'
         }
       />
-      <Fab
-        bottom={insets.bottom + space.xl}
-        onPress={() => router.push({ pathname: '/note/[id]', params: { id: 'new', vault: '1' } })}
-      />
+      {!selecting && (
+        <Fab
+          bottom={insets.bottom + space.xl}
+          onPress={() => router.push({ pathname: '/note/[id]', params: { id: 'new', vault: '1' } })}
+        />
+      )}
     </View>
   );
 }

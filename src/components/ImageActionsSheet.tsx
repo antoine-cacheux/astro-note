@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { space } from '../ui/theme';
@@ -39,13 +39,13 @@ export function ImageActionsSheet({ visible, currentPercent, onAction, onClose }
           Math.abs(s.percent! - currentPercent) < Math.abs(best.percent! - currentPercent) ? s : best,
         ).percent;
 
-  const row = (icon: keyof typeof MaterialIcons.glyphMap, label: string, action: ImageAction, danger = false) => (
+  const row = (icon: keyof typeof Icon.glyphMap, label: string, action: ImageAction, danger = false) => (
     <Pressable
       onPress={() => onAction(action)}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
       accessibilityRole="button"
     >
-      <MaterialIcons name={icon} size={22} color={danger ? t.colors.danger : t.colors.text} />
+      <Icon name={icon} size={22} color={danger ? t.colors.danger : t.colors.text} />
       <Text style={[styles.rowLabel, danger && { color: t.colors.danger }]}>{label}</Text>
     </Pressable>
   );

@@ -172,11 +172,25 @@ function moveTaskItem(view: EditorView, fromPos: number, toPos: number, after: b
   view.dispatch(tr);
 }
 
+/** Position d'un élément de liste de cases, d'après son affichage (null s'il n'est plus affiché). */
 function itemPosFromDom(view: EditorView, li: Element): number | null {
+  const at = taskItemAt(view, li);
+  if (!at) return null;
+  const list = view.state.doc.nodeAt(at.listPos);
+  if (!list) return null;
+  let pos = at.listPos + 1;
+  for (let i = 0; i < at.index; i++) pos += list.child(i).nodeSize;
+  return pos;
+}
+
+/** La liste (position) et le rang d'un élément affiché. */
+function taskItemAt(view: EditorView, li: Element): { listPos: number; index: number } | null {
+  if (!li.isConnected) return null;
   try {
-    const $pos = view.state.doc.resolve(view.posAtDOM(li, 0));
-    for (let d = $pos.depth; d > 0; d--) {
-      if ($pos.node(d).type.name === 'taskItem') return $pos.before(d);
+    const content = li.querySelector(':scope > div') ?? li;
+    const $pos = view.state.doc.resolve(view.posAtDOM(content, 0));
+    for (let d = $pos.depth; d > 1; d--) {
+      if ($pos.node(d).type.name === 'taskItem') return { listPos: $pos.before(d - 1), index: $pos.index(d - 1) };
     }
   } catch {
     // élément hors du document
@@ -194,71 +208,153 @@ function toolButton(label: string, className: string, title: string): HTMLElemen
   return b;
 }
 
-/** Croix et poignée à droite de la ligne en cours d'édition. */
-function itemTools(view: EditorView, getPos: () => number | undefined): HTMLElement {
+/** Croix à droite de la ligne en cours d'édition : supprime l'élément. */
+function itemTools(view: EditorView): HTMLElement {
   const box = document.createElement('span');
   box.className = 'astro-item-tools';
   box.contentEditable = 'false';
-  const handle = toolButton('⠿', 'astro-drag', 'Déplacer');
   const remove = toolButton('✕', 'astro-delete', 'Supprimer cet élément');
-  box.append(handle, remove);
-
-  remove.addEventListener('pointerdown', (e) => e.preventDefault());
+  box.append(remove);
   remove.addEventListener('mousedown', (e) => e.preventDefault());
   remove.addEventListener('click', (e) => {
     e.preventDefault();
-    const widgetPos = getPos();
-    if (widgetPos === undefined) return;
     const item = itemPosFromDom(view, box.closest('li')!);
     if (item !== null) deleteTaskItem(view, item);
   });
-
-  // Glisser : la ligne suit le doigt, une barre montre où elle sera déposée.
-  handle.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    const li = box.closest('li');
-    const list = li?.parentElement;
-    if (!li || !list) return;
-    handle.setPointerCapture(e.pointerId);
-    li.classList.add('astro-dragging');
-    let target: { li: Element; after: boolean } | null = null;
-    const startY = e.clientY;
-    const move = (ev: PointerEvent) => {
-      li.style.transform = `translateY(${ev.clientY - startY}px)`;
-      document.querySelectorAll('.astro-drop-before,.astro-drop-after').forEach((n) =>
-        n.classList.remove('astro-drop-before', 'astro-drop-after'),
-      );
-      target = null;
-      for (const other of Array.from(list.children)) {
-        if (other === li || other.tagName !== 'LI') continue;
-        const r = other.getBoundingClientRect();
-        if (ev.clientY >= r.top && ev.clientY <= r.bottom) {
-          const after = ev.clientY > r.top + r.height / 2;
-          other.classList.add(after ? 'astro-drop-after' : 'astro-drop-before');
-          target = { li: other, after };
-        }
-      }
-    };
-    const end = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', end);
-      handle.removeEventListener('pointercancel', end);
-      li.classList.remove('astro-dragging');
-      li.style.transform = '';
-      document.querySelectorAll('.astro-drop-before,.astro-drop-after').forEach((n) =>
-        n.classList.remove('astro-drop-before', 'astro-drop-after'),
-      );
-      const t = target as { li: Element; after: boolean } | null;
-      if (!t) return;
-      const from = itemPosFromDom(view, li);
-      const to = itemPosFromDom(view, t.li);
-      if (from !== null && to !== null) moveTaskItem(view, from, to, t.after);
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
-  });
   return box;
+}
+
+/**
+ * Poignée « ⠿ » à gauche de la case de chaque élément. Pendant le geste, une copie
+ * de la ligne suit le doigt et une barre montre où elle sera déposée : ces deux
+ * éléments sont hors de l'éditeur, dont le texte n'est modifié qu'au dépôt
+ * (ProseMirror redessine tout élément de la note modifié par ailleurs, ce qui
+ * interromprait le geste). Événements écoutés sur la fenêtre : la poignée peut
+ * être redessinée pendant le geste sans l'interrompre.
+ */
+function dragHandle(view: EditorView): HTMLElement {
+  const handle = toolButton('⠿', 'astro-drag', 'Déplacer cet élément');
+  // L'élément déplacé est repéré par sa liste (position dans la note) et son rang :
+  // l'affichage de la liste peut être redessiné pendant le geste.
+  let drag: { listPos: number; index: number; startY: number; top: number; ghost: HTMLElement; line: HTMLElement } | null =
+    null;
+  let target: { index: number; after: boolean } | null = null;
+  let scrollTimer: ReturnType<typeof setInterval> | null = null;
+  let lastY = 0;
+
+  const listItems = (listPos: number): HTMLElement[] => {
+    const list = view.nodeDOM(listPos);
+    if (!(list instanceof HTMLElement)) return [];
+    return Array.from(list.children).filter((c): c is HTMLElement => c.tagName === 'LI');
+  };
+
+  const update = (y: number) => {
+    if (!drag) return;
+    lastY = y;
+    const { listPos, index, startY, top, ghost, line } = drag;
+    ghost.style.top = `${top + y - startY}px`;
+    target = null;
+    line.style.display = 'none';
+    listItems(listPos).forEach((li, i) => {
+      if (i === index || li.classList.contains('astro-hidden')) return;
+      const r = li.getBoundingClientRect();
+      if (y >= r.top && y <= r.bottom) {
+        const after = y > r.top + r.height / 2;
+        target = { index: i, after };
+        line.style.display = 'block';
+        line.style.top = `${(after ? r.bottom : r.top) - 1}px`;
+      }
+    });
+  };
+
+  const start = (y: number) => {
+    const li = handle.closest('li');
+    const at = li && taskItemAt(view, li);
+    if (!li || !at || !li.parentElement) return false;
+    const r = li.getBoundingClientRect();
+    const listRect = li.parentElement.getBoundingClientRect();
+    const ghost = document.createElement('div');
+    ghost.className = 'astro-drag-ghost';
+    // Texte de la ligne seulement (sans la poignée ni la croix, qui sont aussi dans la ligne).
+    const paragraphs = li.querySelectorAll(':scope > div > p');
+    ghost.textContent = Array.from(paragraphs, (p) => p.textContent ?? '').join(' ');
+    Object.assign(ghost.style, { left: `${r.left}px`, width: `${r.width}px`, top: `${r.top}px` });
+    const line = document.createElement('div');
+    line.className = 'astro-drop-line';
+    Object.assign(line.style, { left: `${listRect.left}px`, width: `${listRect.width}px`, display: 'none' });
+    document.body.append(ghost, line);
+    drag = { ...at, startY: y, top: r.top, ghost, line };
+    lastY = y;
+    // Défilement automatique près des bords de l'écran.
+    scrollTimer = setInterval(() => {
+      const edge = 64;
+      const step = lastY < edge ? -10 : lastY > window.innerHeight - edge ? 10 : 0;
+      if (step) {
+        window.scrollBy(0, step);
+        update(lastY);
+      }
+    }, 30);
+    return true;
+  };
+
+  const finish = () => {
+    if (scrollTimer) clearInterval(scrollTimer);
+    scrollTimer = null;
+    const d = drag;
+    drag = null;
+    if (!d) return;
+    d.ghost.remove();
+    d.line.remove();
+    const t = target as { index: number; after: boolean } | null;
+    target = null;
+    const list = view.state.doc.nodeAt(d.listPos);
+    if (!t || !list || list.type.name !== 'taskList') return;
+    const posOf = (index: number) => {
+      let pos = d.listPos + 1;
+      for (let i = 0; i < index; i++) pos += list.child(i).nodeSize;
+      return pos;
+    };
+    if (d.index < list.childCount && t.index < list.childCount) moveTaskItem(view, posOf(d.index), posOf(t.index), t.after);
+  };
+
+  const onTouchMove = (e: TouchEvent) => {
+    if (!drag) return;
+    e.preventDefault();
+    update(e.touches[0].clientY);
+  };
+  const onTouchEnd = () => {
+    window.removeEventListener('touchmove', onTouchMove);
+    window.removeEventListener('touchend', onTouchEnd);
+    window.removeEventListener('touchcancel', onTouchEnd);
+    finish();
+  };
+  handle.addEventListener(
+    'touchstart',
+    (e) => {
+      e.preventDefault(); // ni curseur, ni clavier, ni défilement
+      e.stopPropagation();
+      if (!start(e.touches[0].clientY)) return;
+      window.addEventListener('touchmove', onTouchMove, { passive: false });
+      window.addEventListener('touchend', onTouchEnd);
+      window.addEventListener('touchcancel', onTouchEnd);
+    },
+    { passive: false },
+  );
+
+  const onMouseMove = (e: MouseEvent) => update(e.clientY);
+  const onMouseUp = () => {
+    window.removeEventListener('mousemove', onMouseMove);
+    window.removeEventListener('mouseup', onMouseUp);
+    finish();
+  };
+  handle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!start(e.clientY)) return;
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  });
+  return handle;
 }
 
 /** En-tête « Terminés » avant le premier élément coché d'une liste. */
@@ -340,15 +436,29 @@ const tasksPlugin = new Plugin<{ collapsed: ReadonlySet<number> }>({
           });
         }
       });
-      // Ligne en cours d'édition : croix et poignée.
+      // Poignée de déplacement sur chaque élément de liste de cases.
+      state.doc.descendants((node, pos) => {
+        if (node.type.name !== 'taskItem') return true;
+        decos.push(
+          Decoration.widget(pos + 1, (view) => dragHandle(view), {
+            side: -1,
+            key: 'drag',
+            ignoreSelection: true,
+            stopEvent: () => true,
+          }),
+        );
+        return true;
+      });
+      // Ligne en cours d'édition : croix de suppression.
       const active = activeTaskItem(state);
       if (active) {
         decos.push(Decoration.node(active.pos, active.pos + active.node.nodeSize, { class: 'astro-active-item' }));
         decos.push(
-          Decoration.widget(active.pos + 1, (view, getPos) => itemTools(view, getPos), {
+          Decoration.widget(active.pos + 1, (view) => itemTools(view), {
             side: -1,
             key: 'item-tools',
             ignoreSelection: true,
+            stopEvent: () => true,
           }),
         );
       }

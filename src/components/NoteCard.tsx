@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatNoteDate } from '../domain/format';
@@ -14,9 +14,14 @@ interface Props {
   /** Remplace la date de modification (ex. « effacée dans 12 jours »). */
   dateText?: string;
   onPress: () => void;
+  /** Appui long (sélection). */
+  onLongPress?: () => void;
+  /** Mode sélection : la carte montre une case ronde, cochée si `selected`. */
+  selectionMode?: boolean;
+  selected?: boolean;
 }
 
-export function NoteCard({ note, folderName, dateText, onPress }: Props) {
+export function NoteCard({ note, folderName, dateText, onPress, onLongPress, selectionMode, selected }: Props) {
   const t = useTheme();
   // Fond de note (toujours clair) : texte foncé, même en thème sombre.
   const onNote = note.bgColor || note.bgImage ? { color: NOTE_TEXT_ON_COLOR } : null;
@@ -26,12 +31,17 @@ export function NoteCard({ note, folderName, dateText, onPress }: Props) {
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={350}
       style={({ pressed }) => [
         styles.card,
         note.bgColor ? { backgroundColor: note.bgColor } : null,
+        selected && styles.selected,
+        selected && !note.bgColor && { backgroundColor: t.colors.accentSoft },
         pressed && { opacity: 0.8 },
       ]}
-      accessibilityRole="button"
+      accessibilityRole={selectionMode ? 'checkbox' : 'button'}
+      accessibilityState={selectionMode ? { checked: !!selected } : undefined}
     >
       {note.bgImage && (
         <View style={styles.bgLayer} pointerEvents="none">
@@ -52,7 +62,7 @@ export function NoteCard({ note, folderName, dateText, onPress }: Props) {
           <Text style={[styles.metaText, onNoteMuted]}>{dateText ?? formatNoteDate(note.updatedAt)}</Text>
           {folderName && (
             <View style={styles.metaItem}>
-              <MaterialIcons name="folder-open" size={13} color={mutedIcon} />
+              <Icon name="folder-open" size={13} color={mutedIcon} />
               <Text style={[styles.metaText, onNoteMuted]} numberOfLines={1}>
                 {folderName}
               </Text>
@@ -60,7 +70,7 @@ export function NoteCard({ note, folderName, dateText, onPress }: Props) {
           )}
           {note.imageCount > 1 && (
             <View style={styles.metaItem}>
-              <MaterialIcons name="photo-library" size={13} color={mutedIcon} />
+              <Icon name="photo-library" size={13} color={mutedIcon} />
               <Text style={[styles.metaText, onNoteMuted]}>{note.imageCount}</Text>
             </View>
           )}
@@ -71,6 +81,16 @@ export function NoteCard({ note, folderName, dateText, onPress }: Props) {
           ))}
         </View>
       </View>
+      {selectionMode && (
+        <View style={styles.check} pointerEvents="none">
+          <Icon
+            name={selected ? 'check-circle' : 'radio-button-unchecked'}
+            filled={selected}
+            size={26}
+            color={selected ? t.colors.accent : mutedIcon}
+          />
+        </View>
+      )}
       {note.coverPath && (
         <Image source={{ uri: imageUri(note.coverPath) }} cachePolicy={imageCachePolicy(note.coverPath)} style={styles.thumb} contentFit="cover" />
       )}
@@ -90,6 +110,9 @@ const useStyles = createStyles((t) => ({
     overflow: 'hidden',
   },
   bgLayer: StyleSheet.absoluteFill,
+  // Sélectionnée : contour plus épais, vert foncé (la bordure normale est compensée par la marge).
+  selected: { borderWidth: 2.5, borderColor: t.colors.accent, padding: space.md - (2.5 - t.outlineWidth) },
+  check: { justifyContent: 'center' },
   content: { flex: 1, gap: space.xs },
   title: { fontSize: 16, fontWeight: '600', color: t.colors.text },
   untitled: { color: t.colors.textMuted, fontStyle: 'italic' },

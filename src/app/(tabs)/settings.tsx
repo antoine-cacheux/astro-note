@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../../ui/Icon';
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
@@ -385,7 +385,7 @@ Ce téléphone contient actuellement ${plural(localNotes, 'note')}` +
 
         <Section title="Sauvegarde">
           <View style={styles.status}>
-            <MaterialIcons
+            <Icon
               name={stale ? 'warning-amber' : 'check-circle-outline'}
               size={20}
               color={stale ? '#E8710A' : '#188038'}
@@ -413,7 +413,7 @@ Ce téléphone contient actuellement ${plural(localNotes, 'note')}` +
           {vaultState.record ? (
             <>
               <View style={styles.status}>
-                <MaterialIcons name={vaultOpen ? 'lock-open' : 'lock'} size={20} color={vaultOpen ? '#E8710A' : '#188038'} />
+                <Icon name={vaultOpen ? 'lock-open' : 'lock'} size={20} color={vaultOpen ? '#E8710A' : '#188038'} />
                 <Text style={styles.statusText}>
                   {plural(vaultState.count, 'note')} · {vaultOpen ? 'ouvert' : 'verrouillé'}
                 </Text>
@@ -422,7 +422,7 @@ Ce téléphone contient actuellement ${plural(localNotes, 'note')}` +
               <Row icon="password" label="Changer le code" onPress={() => withOpenVault({ kind: 'change' })} />
               {biometricAvailable() && (
                 <View style={styles.row}>
-                  <MaterialIcons name="fingerprint" size={22} color={t.colors.accent} />
+                  <Icon name="fingerprint" size={22} color={t.colors.accent} />
                   <Text style={styles.rowLabel}>Ouvrir avec l’empreinte</Text>
                   <Switch
                     value={vaultState.biometric}
@@ -510,7 +510,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Row(props: {
-  icon: keyof typeof MaterialIcons.glyphMap;
+  icon: keyof typeof Icon.glyphMap;
   label: string;
   onPress: () => void;
   chevron?: boolean;
@@ -523,9 +523,9 @@ function Row(props: {
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
       accessibilityRole="button"
     >
-      <MaterialIcons name={props.icon} size={22} color={t.colors.accent} />
+      <Icon name={props.icon} size={22} color={t.colors.accent} />
       <Text style={styles.rowLabel}>{props.label}</Text>
-      {props.chevron && <MaterialIcons name="chevron-right" size={22} color={t.colors.textMuted} />}
+      {props.chevron && <Icon name="chevron-right" size={22} color={t.colors.textMuted} />}
     </Pressable>
   );
 }

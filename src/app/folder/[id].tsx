@@ -1,5 +1,5 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fab } from '../../components/Fab';
@@ -7,6 +7,7 @@ import { RoundIconButton } from '../../components/RoundIconButton';
 import { openFolderMenu } from '../../components/folderActions';
 import { NameDialog } from '../../components/NameDialog';
 import { NoteList } from '../../components/NoteList';
+import { noteSelectionActions } from '../../components/noteSelection';
 import { showUndo } from '../../components/UndoBar';
 import { onNotesChanged } from '../../data/changes';
 import { useRepos } from '../../data/RepoProvider';
@@ -29,9 +30,12 @@ export default function FolderScreen() {
   const [notes, setNotes] = useState<NoteSummary[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [selecting, setSelecting] = useState(false);
 
   const load = useCallback(async () => {
     await whenWritesIdle();
+    setFolders(await repos.folders.list());
     if (unfiled) {
       setNotes(await repos.notes.list({ folder: { kind: 'none' } }));
     } else {
@@ -53,6 +57,9 @@ export default function FolderScreen() {
   );
   useEffect(() => onNotesChanged(() => load().catch((e) => console.error(e))), [load]);
 
+  // Actions de la sélection (appui long) : corbeille, déplacer vers un dossier.
+  const selection = useMemo(() => noteSelectionActions(repos, folders), [repos, folders]);
+
   return (
     <View style={styles.screen}>
       <Stack.Screen
@@ -61,8 +68,8 @@ export default function FolderScreen() {
           headerRight: folder
             ? () => (
                 <RoundIconButton
-                  icon="more-vert"
-                  accessibilityLabel="Options du dossier"
+                  icon="edit"
+                  accessibilityLabel="Renommer ou supprimer le dossier"
                   onPress={() =>
                     openFolderMenu(folder, {
                       onRename: () => setRenaming(true),
@@ -81,6 +88,9 @@ export default function FolderScreen() {
         notes={notes}
         loaded={loaded}
         header={<View style={{ height: space.sm }} />}
+        bottomInset={insets.bottom}
+        selection={selection}
+        onSelectionModeChange={setSelecting}
         onTrash={async (n) => {
           await enqueueWrite(() => repos.notes.trash(n.id));
           refreshNoteWidgets();
@@ -92,12 +102,12 @@ export default function FolderScreen() {
         }}
         emptyText={unfiled ? 'Toutes vos notes sont rangées.' : 'Ce dossier est vide.\nAppuyez sur + pour y créer une note.'}
       />
-      <Fab
-        bottom={insets.bottom + space.xl}
-        onPress={() =>
-          router.push({ pathname: '/note/[id]', params: { id: 'new', folderId: unfiled ? '' : id } })
-        }
-      />
+      {!selecting && (
+        <Fab
+          bottom={insets.bottom + space.xl}
+          onPress={() => router.push({ pathname: '/note/[id]', params: { id: 'new', folderId: unfiled ? '' : id } })}
+        />
+      )}
       {folder && (
         <NameDialog
           visible={renaming}

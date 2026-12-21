@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TableAction } from '../editor/astroProtocol';
@@ -17,13 +17,13 @@ export function TableMenuSheet({ visible, onAction, onClose }: Props) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
 
-  const row = (icon: keyof typeof MaterialIcons.glyphMap, label: string, action: TableAction, danger = false) => (
+  const row = (icon: keyof typeof Icon.glyphMap, label: string, action: TableAction, danger = false) => (
     <Pressable
       onPress={() => onAction(action)}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
       accessibilityRole="button"
     >
-      <MaterialIcons name={icon} size={22} color={danger ? t.colors.danger : t.colors.text} />
+      <Icon name={icon} size={22} color={danger ? t.colors.danger : t.colors.text} />
       <Text style={[styles.rowLabel, danger && { color: t.colors.danger }]}>{label}</Text>
     </Pressable>
   );

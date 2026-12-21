@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
@@ -41,7 +41,7 @@ export function SwipeToDelete({ children, confirmTitle, confirmMessage, confirmL
   const ink = armed ? '#FFFFFF' : t.colors.danger;
   const icon = (
     <Animated.View style={{ transform: [{ scale: iconScale }] }}>
-      <MaterialIcons name="delete" size={26} color={ink} />
+      <Icon name="delete" size={26} color={ink} />
     </Animated.View>
   );
   return (

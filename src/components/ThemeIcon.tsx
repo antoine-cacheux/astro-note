@@ -1,11 +1,11 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import type { Theme } from '../ui/theme';
 import { useTheme } from '../ui/ThemeProvider';
 
 /** Icônes dont le dessin dépend du thème (Kawaii a ses propres icônes d'onglets). */
 export type ThemeIconName = 'home' | 'folders' | 'settings' | 'add' | 'trash' | 'lock' | 'folder' | 'inbox' | 'newFolder';
 
-type MaterialName = keyof typeof MaterialIcons.glyphMap;
+type MaterialName = keyof typeof Icon.glyphMap;
 
 function materialName(name: ThemeIconName, theme: Theme): MaterialName {
   switch (name) {
@@ -27,12 +27,24 @@ function materialName(name: ThemeIconName, theme: Theme): MaterialName {
   }
 }
 
-export function ThemeIcon({ name, size = 24, color }: { name: ThemeIconName; size?: number; color: string }) {
+export function ThemeIcon({ name, size = 24, color, filled }: { name: ThemeIconName; size?: number; color: string; filled?: boolean }) {
   const theme = useTheme();
-  return <ThemeIconFor theme={theme} name={name} size={size} color={color} />;
+  return <ThemeIconFor theme={theme} name={name} size={size} color={color} filled={filled} />;
 }
 
 /** Même chose pour un thème donné (aperçus du choix de thème). */
-export function ThemeIconFor({ theme, name, size = 24, color }: { theme: Theme; name: ThemeIconName; size?: number; color: string }) {
-  return <MaterialIcons name={materialName(name, theme)} size={size} color={color} />;
+export function ThemeIconFor({
+  theme,
+  name,
+  size = 24,
+  color,
+  filled,
+}: {
+  theme: Theme;
+  name: ThemeIconName;
+  size?: number;
+  color: string;
+  filled?: boolean;
+}) {
+  return <Icon name={materialName(name, theme)} size={size} color={color} filled={filled} />;
 }

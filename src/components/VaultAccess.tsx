@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRepos, useVault } from '../data/RepoProvider';
@@ -168,7 +168,7 @@ export function VaultAccess({ onOpened, compact = false }: { onOpened?: () => vo
   return (
     <View style={[styles.box, compact && { paddingTop: 0 }]}>
       <View style={styles.iconCircle}>
-        <MaterialIcons name={setup ? 'enhanced-encryption' : 'lock'} size={36} color={t.colors.accent} />
+        <Icon name={setup ? 'enhanced-encryption' : 'lock'} size={36} color={t.colors.accent} />
       </View>
       <Text style={styles.title}>{setup ? 'Créer le Coffre' : 'Coffre verrouillé'}</Text>
       {setup ? (
@@ -203,7 +203,7 @@ export function VaultAccess({ onOpened, compact = false }: { onOpened?: () => vo
           onSubmitEditing={setup ? undefined : unlockWithCode}
         />
         <Pressable onPress={() => setVisible((v) => !v)} hitSlop={8} accessibilityLabel="Afficher le code">
-          <MaterialIcons name={visible ? 'visibility-off' : 'visibility'} size={22} color={t.colors.textMuted} />
+          <Icon name={visible ? 'visibility-off' : 'visibility'} size={22} color={t.colors.textMuted} />
         </Pressable>
       </View>
       {setup && (
@@ -248,7 +248,7 @@ export function VaultAccess({ onOpened, compact = false }: { onOpened?: () => vo
           style={styles.secondary}
           accessibilityRole="button"
         >
-          <MaterialIcons name="fingerprint" size={24} color={t.colors.accent} />
+          <Icon name="fingerprint" size={24} color={t.colors.accent} />
           <Text style={styles.secondaryText}>Utiliser l’empreinte</Text>
         </Pressable>
       )}
