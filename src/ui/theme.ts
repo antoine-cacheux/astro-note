@@ -3,8 +3,9 @@ import type { SystemPalette } from './systemColors';
 
 /**
  * Thèmes :
- * - « classic » : le thème principal, tout en nuances de beige (il s'appelait
- *   « Vert » jusqu'à la V1.13 ; l'identifiant enregistré reste « classic ») ;
+ * - « classic » : le thème principal, en nuances de gris doux, façon Claude
+ *   (« Vert » jusqu'à la V1.13, « Beige » en V1.14–1.15 ; l'identifiant
+ *   enregistré reste « classic ») ;
  * - « system » : les couleurs Material You du téléphone (Android 12 et plus) ;
  * - « kawaii » : pastels, toujours clair.
  * Les deux premiers suivent le mode clair / sombre du téléphone (« classicDark »
@@ -76,30 +77,30 @@ const GREEN_RADIUS = { sm: 12, md: 20, lg: 28, pill: 999 };
 const classic: Theme = {
   id: 'classic',
   choice: 'classic',
-  name: 'Beige',
-  description: 'Nuances de beige, clair ou sombre selon le téléphone.',
+  name: 'Gris',
+  description: 'Nuances de gris doux, clair ou sombre selon le téléphone.',
   dark: false,
   colors: {
-    bg: '#F3EEE4',
-    surface: '#FCFAF5',
-    text: '#2A251E',
-    textMuted: '#6B6153',
-    border: '#E4DACA',
-    outline: '#8F8472',
-    accent: '#76634A',
+    bg: '#F4F4F1',
+    surface: '#FFFFFF',
+    text: '#1F1E1D',
+    textMuted: '#5F5E5A',
+    border: '#E4E3DF',
+    outline: '#8A8985',
+    accent: '#3D3D3A',
     onAccent: '#FFFFFF',
-    accentSoft: '#E9DECB',
+    accentSoft: '#E5E4E0',
     danger: '#BA1A1A',
-    chipBg: '#ECE4D6',
-    overlay: 'rgba(42,37,30,0.45)',
+    chipBg: '#ECEBE8',
+    overlay: 'rgba(31,30,29,0.45)',
   },
   radius: GREEN_RADIUS,
   outlineWidth: 1.25,
   fonts: {},
   backdrop: 'none',
   icons: { home: 'home', folders: 'folder', settings: 'settings', add: 'add' },
-  noteAccent: '#76634A',
-  floatShadow: '0px 2px 8px rgba(42,37,30,0.12)',
+  noteAccent: '#3D3D3A',
+  floatShadow: '0px 2px 8px rgba(31,30,29,0.12)',
   emptyText: 'Aucune note pour l’instant.',
 };
 
@@ -108,17 +109,17 @@ const classicDark: Theme = {
   id: 'classicDark',
   dark: true,
   colors: {
-    bg: '#171511',
-    surface: '#221F1A',
-    text: '#EDE6DA',
-    textMuted: '#B3A893',
-    border: '#38332B',
-    outline: '#958A77',
-    accent: '#D8C4A2',
-    onAccent: '#3A2F1E',
-    accentSoft: '#3C3428',
+    bg: '#1F1F1E',
+    surface: '#2A2A28',
+    text: '#ECECEA',
+    textMuted: '#A8A7A2',
+    border: '#3A3A37',
+    outline: '#8F8E89',
+    accent: '#E5E4E0',
+    onAccent: '#262624',
+    accentSoft: '#3A3A37',
     danger: '#FFB4AB',
-    chipBg: '#2C2821',
+    chipBg: '#30302E',
     overlay: 'rgba(0,0,0,0.6)',
   },
   floatShadow: '0px 2px 10px rgba(0,0,0,0.45)',
@@ -168,6 +169,8 @@ export function systemTheme(p: SystemPalette, dark: boolean): Theme {
     name: 'Couleurs du système',
     description: 'Les couleurs de votre téléphone (fond d’écran et style).',
     noteAccent: p.accent1['600'],
+    // Style Android 17 : surfaces pleines, sans contour (cartes, boutons, menus).
+    outlineWidth: 0,
   };
   if (!dark)
     return {

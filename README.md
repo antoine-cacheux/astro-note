@@ -3,7 +3,7 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.15)
+## Fonctionnalités (V1.16)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
@@ -55,10 +55,11 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
 - **Lecture dégagée** : le titre de chaque écran défile avec son contenu. Dans une note, le
   bloc du haut (boutons, titre, dossier, étiquettes) et la barre d'outils s'effacent quand
   on fait défiler le texte, et reviennent en haut du texte ou pendant la saisie.
-- **Thèmes** (Réglages → Apparence) : *Beige* (par défaut ; uniquement des nuances de beige,
+- **Thèmes** (Réglages → Apparence) : *Gris* (par défaut ; nuances de gris doux, façon Claude,
   **clair ou sombre selon le réglage du téléphone**), *Couleurs du système* (Android 12 et
   plus : la palette Material You du téléphone, comme les applis Google ; elle suit le fond
-  d'écran et le style choisis, relue à chaque retour dans l'app, clair ou sombre) et *Kawaii* (pastels, formes rondes, petits
+  d'écran et le style choisis, relue à chaque retour dans l'app, clair ou sombre ; surfaces
+  pleines **sans contours**, comme Android 17) et *Kawaii* (pastels, formes rondes, petits
   cœurs, police Fredoka, embarquée dans l'app sous licence SIL OFL). Couleurs, rayons et
   contours sont des tokens de thème (`src/ui/theme.ts`).
 - **Fond de note** (icône palette) : une couleur parmi 10 teintes douces et/ou une photo
@@ -176,8 +177,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## Icône
 
-L'icône (une note inclinée entourée d'un anneau épais, graphite sur fond argenté, sans
-petits détails pour rester lisible en petit) est dans `assets/` : `icon.png` et les trois
+L'icône (une fiche droite entourée d'un anneau épais, en blanc sur un léger dégradé bleu →
+violet, sans petits détails pour rester lisible en petit) est dans `assets/` : `icon.png` et les trois
 calques de l'icône adaptative Android (premier plan, fond, monochrome). Avec « Icônes à
 thème » activé sur le téléphone, Android colore la version monochrome aux couleurs du
 système. Elle est dessinée par `scripts/draw-app-icon.py` (Pillow).

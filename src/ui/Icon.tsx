@@ -1,4 +1,5 @@
-import { createIconSet } from '@expo/vector-icons';
+// Import direct : passer par « @expo/vector-icons » embarquerait toutes ses polices (~4,5 Mo).
+import createIconSet from '@expo/vector-icons/createIconSet';
 import type { ComponentProps } from 'react';
 import glyphs from './iconGlyphs.json';
 

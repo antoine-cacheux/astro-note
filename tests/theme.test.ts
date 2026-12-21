@@ -120,9 +120,9 @@ describe('thèmes', () => {
     for (const theme of ALL) expect(Object.keys(theme.colors).sort()).toEqual(keys);
   });
 
-  it('propose Beige, Couleurs du système et Kawaii ; Beige suit le mode sombre du téléphone', () => {
+  it('propose Gris, Couleurs du système et Kawaii ; Gris suit le mode sombre du téléphone', () => {
     expect(THEME_CHOICES).toEqual(['classic', 'system', 'kawaii']);
-    expect(THEMES.classic.name).toBe('Beige');
+    expect(THEMES.classic.name).toBe('Gris');
     expect(DEFAULT_THEME).toBe('classic');
     expect(themeFor('classic', false).id).toBe('classic');
     expect(themeFor('classic', true).id).toBe('classicDark');
@@ -148,17 +148,20 @@ describe('thèmes', () => {
     expect(themeFor('system', true).id).toBe('classicDark');
   });
 
-  it('le thème principal reste dans les beiges (couleur chaude, peu saturée)', () => {
+  it('le thème principal reste dans les gris (couleurs quasi neutres)', () => {
     for (const theme of [THEMES.classic, THEMES.classicDark]) {
       for (const [key, hex] of Object.entries(theme.colors)) {
         if (key === 'danger' || key === 'overlay') continue;
         const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-        // Beige : rouge ≥ vert ≥ bleu, écart faible.
-        expect(r).toBeGreaterThanOrEqual(g);
-        expect(g).toBeGreaterThanOrEqual(b);
-        expect(r - b).toBeLessThanOrEqual(80);
+        expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(8);
       }
     }
+  });
+
+  it('Couleurs du système : sans contours ; les autres thèmes les gardent', () => {
+    expect(themeFor('system', false, PALETTE).outlineWidth).toBe(0);
+    expect(THEMES.classic.outlineWidth).toBeGreaterThan(0);
+    expect(THEMES.kawaii.outlineWidth).toBeGreaterThan(0);
   });
 
   it('contrastes suffisants dans tous les thèmes (accessibilité)', () => {

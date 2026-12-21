@@ -66,7 +66,7 @@ function Preview({ theme }: { theme: Theme }) {
           marginTop: 6,
           backgroundColor: c.surface,
           borderRadius: 10,
-          borderWidth: 1,
+          borderWidth: theme.outlineWidth ? 1 : 0,
           borderColor: c.outline,
           padding: 6,
         }}
@@ -87,7 +87,7 @@ function Preview({ theme }: { theme: Theme }) {
           gap: 4,
           padding: 2,
           borderRadius: 999,
-          borderWidth: 1,
+          borderWidth: theme.outlineWidth ? 1 : 0,
           borderColor: c.outline,
           backgroundColor: c.surface,
         }}

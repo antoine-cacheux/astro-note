@@ -10,7 +10,7 @@ Astro Note est une application Android de prise de notes **100 % locale et priv�
 (Expo SDK 58, React Native, TypeScript, SQLite). Aucune donnée ne quitte le téléphone :
 pas de compte, pas de serveur, pas de permission Internet dans l'APK.
 
-État au 21 décembre 2026 : **V1.15** en cours (branche `v1.15`, partie de `v1.14` ← `v1.13` ← `v1.12` ← `v1.11` ← `v1.10`) : widget aux couleurs du système ; V1.14 : thème Beige, thème « Couleurs du système » (Material You), nouvelle icône argentée.
+État au 21 décembre 2026 : **V1.16** en cours (branche `v1.16`, partie de `v1.15` ← `v1.14` ← `v1.13` ← `v1.12` ← `v1.11` ← `v1.10`) : icône espace, thème Gris, Couleurs du système sans contours, optimisations ; V1.15 : widget aux couleurs du système ; V1.14 : thème Beige, thème « Couleurs du système » (Material You), nouvelle icône argentée.
 `master` = V1.8. Nouvelle clé de signature depuis décembre 2026 (voir « Clé de signature »).
 
 | Version | Contenu |
@@ -31,6 +31,7 @@ pas de compte, pas de serveur, pas de permission Internet dans l'APK.
 | V1.13 | Migration v6 : `notes.pinned` (tri `pinned DESC, updated_at DESC`, `setPinned` sans toucher à `updated_at`) ; Coffre : `pinned` dans le JSON chiffré ; sauvegarde : colonne `pinned` (absente = 0). `SwipeActions` remplace `SwipeToDelete` (droite = épingler, gauche = corbeille). `android_ripple` + `useSelectAnimation` (NoteCard, lignes de dossiers). `TopFade` (dégradé `backgroundImage`) posé par `screenLayout`, et dans la note quand l'en-tête est replié. Bulle liquide de `IslandTabBar` (deux bords animés séparément). Compteur des dossiers collé à droite. |
 | V1.14 | Thème principal « Beige » (id `classic` conservé). Thème `system` : module natif local `modules/astro-system-colors` (Kotlin, autolinké depuis `./modules`), lu par `src/ui/systemColors.ts` ; `systemTheme(palette, dark)` dans `theme.ts`, palette relue sur `AppState` actif ; cache de `createStyles` par objet thème (WeakMap). `noteAccent` : accent sur fond de note clair. Icône argentée simplifiée (`scripts/draw-app-icon.py`), monochrome pour les icônes à thème. |
 | V1.15 | Widget : couleurs Material You (`WidgetLook` : `system` + `dark`, rôles accent2_50 / accent1_600 en clair, neutral1_800 / accent1_200 en sombre), bouton rond plein avec flèche SVG épaisse (`SvgWidget`), trait de séparation retiré ; redessiné quand la palette du téléphone change. |
+| V1.16 | Icône : fiche droite + anneau, blanc sur dégradé bleu → violet (`scripts/draw-app-icon.py`). Thème principal « Gris » (gris doux façon Claude). `systemTheme` : `outlineWidth: 0` (boutons « Nouveau… » pleins à la place du pointillé). Optimisations : `createIconSet` importé directement (les ~4,5 Mo de polices de `@expo/vector-icons` ne sont plus embarqués), `react-native-svg` retiré (inutilisé depuis la V1.9), `NoteList` : cartes mémorisées (`NoteRow`, actions stables) et séparateur hors du rendu. |
 
 ## Choix faits avec l'utilisateur (ne pas les remettre en cause sans lui demander)
 

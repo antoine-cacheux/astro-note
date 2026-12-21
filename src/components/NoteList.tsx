@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { Alert, BackHandler, FlatList, Text, View } from 'react-native';
 import type { Folder, NoteSummary } from '../domain/models';
 import { space } from '../ui/theme';
@@ -120,6 +120,28 @@ export function NoteList({
 
   const clearSelection = () => setSelectedIds(new Set());
 
+  // Actions des cartes : objet stable (les cartes non modifiées ne sont pas redessinées),
+  // qui appelle toujours la dernière version des fonctions de la liste.
+  const latest = useRef({ selecting, toggle, trash, onTogglePin, open: (_: NoteSummary) => {} });
+  useEffect(() => {
+    latest.current = {
+      selecting,
+      toggle,
+      trash,
+      onTogglePin,
+      open: (note) =>
+        router.push({ pathname: '/note/[id]', params: vault ? { id: note.id, vault: '1' } : { id: note.id } }),
+    };
+  });
+  const [handlers] = useState<RowHandlers>(() => ({
+    press: (note) => (latest.current.selecting ? latest.current.toggle(note) : latest.current.open(note)),
+    longPress: (note) => latest.current.toggle(note),
+    trash: (note) => latest.current.trash(note),
+    togglePin: (note) => {
+      latest.current.onTogglePin?.(note).catch((e) => console.error('Épinglage', e));
+    },
+  }));
+
   function confirmTrashSelected() {
     if (!selection) return;
     const chosen = selected;
@@ -180,41 +202,20 @@ export function NoteList({
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={header}
         contentContainerStyle={[styles.list, { paddingBottom: FAB_SPACE + bottomInset }]}
-        ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
-        renderItem={({ item }) => {
-          const card = (
-            <NoteCard
-              note={item}
-              folderName={item.folderId && folderNameOf ? folderNameOf(item.folderId) : undefined}
-              selectionMode={selecting}
-              selected={selectedIds.has(item.id)}
-              onLongPress={selection ? () => toggle(item) : undefined}
-              onPress={() =>
-                selecting
-                  ? toggle(item)
-                  : router.push({
-                      pathname: '/note/[id]',
-                      params: vault ? { id: item.id, vault: '1' } : { id: item.id },
-                    })
-              }
-            />
-          );
-          if (!onTrash || selecting) return card;
-          return (
-            <SwipeActions
-              pinned={item.pinned}
-              onTogglePin={
-                onTogglePin ? () => onTogglePin(item).catch((e) => console.error('Épinglage', e)) : undefined
-              }
-              confirmTitle="Mettre à la corbeille ?"
-              confirmMessage={`« ${item.title || 'Sans titre'} » sera ${vault ? 'dans la corbeille du Coffre' : 'dans la corbeille'} pendant 30 jours, puis effacée.`}
-              confirmLabel="Corbeille"
-              onConfirm={() => trash(item)}
-            >
-              {card}
-            </SwipeActions>
-          );
-        }}
+        ItemSeparatorComponent={Separator}
+        renderItem={({ item }) => (
+          <NoteRow
+            note={item}
+            folderName={item.folderId && folderNameOf ? folderNameOf(item.folderId) : undefined}
+            selecting={selecting}
+            selected={selectedIds.has(item.id)}
+            selectable={!!selection}
+            swipeable={!!onTrash && !selecting}
+            pinnable={!!onTogglePin}
+            vault={!!vault}
+            handlers={handlers}
+          />
+        )}
         ListEmptyComponent={loaded ? <EmptyText text={emptyText} /> : undefined}
       />
       {selecting && (
@@ -274,3 +275,59 @@ const useStyles = createStyles((t) => ({
     lineHeight: 22,
   },
 }));
+
+const Separator = () => <View style={{ height: space.sm }} />;
+
+interface RowHandlers {
+  press: (note: NoteSummary) => void;
+  longPress: (note: NoteSummary) => void;
+  trash: (note: NoteSummary) => void;
+  togglePin: (note: NoteSummary) => void;
+}
+
+/** Une carte de la liste, redessinée seulement si sa note ou son état change. */
+const NoteRow = memo(function NoteRow({
+  note,
+  folderName,
+  selecting,
+  selected,
+  selectable,
+  swipeable,
+  pinnable,
+  vault,
+  handlers,
+}: {
+  note: NoteSummary;
+  folderName?: string;
+  selecting: boolean;
+  selected: boolean;
+  selectable: boolean;
+  swipeable: boolean;
+  pinnable: boolean;
+  vault: boolean;
+  handlers: RowHandlers;
+}) {
+  const card = (
+    <NoteCard
+      note={note}
+      folderName={folderName}
+      selectionMode={selecting}
+      selected={selected}
+      onLongPress={selectable ? () => handlers.longPress(note) : undefined}
+      onPress={() => handlers.press(note)}
+    />
+  );
+  if (!swipeable) return card;
+  return (
+    <SwipeActions
+      pinned={note.pinned}
+      onTogglePin={pinnable ? () => handlers.togglePin(note) : undefined}
+      confirmTitle="Mettre à la corbeille ?"
+      confirmMessage={`« ${note.title || 'Sans titre'} » sera ${vault ? 'dans la corbeille du Coffre' : 'dans la corbeille'} pendant 30 jours, puis effacée.`}
+      confirmLabel="Corbeille"
+      onConfirm={() => handlers.trash(note)}
+    >
+      {card}
+    </SwipeActions>
+  );
+});

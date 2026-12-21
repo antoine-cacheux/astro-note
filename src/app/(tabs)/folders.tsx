@@ -311,9 +311,11 @@ const useStyles = createStyles((t) => ({
     marginTop: space.lg,
     paddingVertical: space.md,
     borderRadius: t.radius.md,
-    borderWidth: 1,
+    // Sans contours (Couleurs du système) : bouton tonal plein à la place du pointillé.
+    borderWidth: t.outlineWidth ? 1 : 0,
     borderColor: t.colors.accent,
     borderStyle: 'dashed',
+    backgroundColor: t.outlineWidth ? undefined : t.colors.accentSoft,
   },
   newText: { color: t.colors.accent, fontSize: 16, fontWeight: '600' },
 }));
