@@ -15,6 +15,7 @@ interface NoteRow {
   bg_color: string | null;
   bg_image: string | null;
   deleted_at: number | null;
+  pinned: number;
 }
 
 interface SummaryRow {
@@ -29,6 +30,7 @@ interface SummaryRow {
   bg_color: string | null;
   bg_image: string | null;
   deleted_at: number | null;
+  pinned: number;
 }
 
 export interface NoteInput {
@@ -90,6 +92,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
       bgColor: row.bg_color,
       bgImage: row.bg_image,
       deletedAt: row.deleted_at,
+      pinned: row.pinned === 1,
       tags,
       images: images.map(
         (i): NoteImage => ({
@@ -171,12 +174,13 @@ export function createNotesRepo(db: Db, deps: Deps) {
     createdAt: number;
     updatedAt: number;
     deletedAt?: number | null;
+    pinned?: boolean;
   }): Promise<void> {
     const { bodyText, searchText } = derived(note.title, note.body);
     await db.run(
       `INSERT INTO notes (id, title, body, body_text, search_text, folder_id, created_at, updated_at,
-                          bg_color, bg_image, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                          bg_color, bg_image, deleted_at, pinned)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         note.id,
         note.title,
@@ -189,6 +193,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
         note.bgColor,
         note.bgImage,
         note.deletedAt ?? null,
+        note.pinned ? 1 : 0,
       ],
     );
     await syncImages(note.id, note.body);
@@ -213,6 +218,11 @@ export function createNotesRepo(db: Db, deps: Deps) {
     );
     if (patch.body !== undefined) await syncImages(id, body);
     return (await getById(id))!;
+  }
+
+  /** Épingle ou désépingle une note (sans changer sa date de modification). */
+  async function setPinned(id: string, pinned: boolean): Promise<void> {
+    await db.run('UPDATE notes SET pinned = ? WHERE id = ?', [pinned ? 1 : 0, id]);
   }
 
   // --- Corbeille ------------------------------------------------------------
@@ -303,7 +313,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
 
     const rows = await db.all<SummaryRow>(
       `SELECT n.id, n.title, substr(n.body_text, 1, ${EXCERPT_LENGTH * 2}) AS body_text,
-              n.folder_id, n.updated_at, n.bg_color, n.bg_image, n.deleted_at,
+              n.folder_id, n.updated_at, n.bg_color, n.bg_image, n.deleted_at, n.pinned,
               (SELECT count(*) FROM note_images i WHERE i.note_id = n.id) AS image_count,
               (SELECT i.file_path FROM note_images i WHERE i.note_id = n.id
                  ORDER BY i.position LIMIT 1) AS cover_path,
@@ -312,7 +322,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
                   WHERE nt.note_id = n.id ORDER BY t.name COLLATE NOCASE)) AS tag_names
        FROM notes n
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-       ORDER BY ${query.trash ? 'n.deleted_at' : 'n.updated_at'} DESC, n.id`,
+       ORDER BY ${query.trash ? 'n.deleted_at DESC' : 'n.pinned DESC, n.updated_at DESC'}, n.id`,
       params,
     );
 
@@ -328,6 +338,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
       bgColor: r.bg_color,
       bgImage: r.bg_image,
       deletedAt: r.deleted_at,
+      pinned: r.pinned === 1,
     }));
   }
 
@@ -345,6 +356,7 @@ export function createNotesRepo(db: Db, deps: Deps) {
     isEmpty,
     deleteEmpty,
     touch,
+    setPinned,
   };
 }
 

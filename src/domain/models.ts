@@ -35,6 +35,8 @@ export interface Note {
   bgImage: string | null;
   /** Date de mise à la corbeille (null = note active). */
   deletedAt: number | null;
+  /** Note épinglée en tête de liste. */
+  pinned: boolean;
 }
 
 export interface NoteSummary {
@@ -52,6 +54,8 @@ export interface NoteSummary {
   bgImage: string | null;
   /** Date de mise à la corbeille (null = note active). */
   deletedAt: number | null;
+  /** Note épinglée en tête de liste. */
+  pinned: boolean;
 }
 
 /** Les notes restent 30 jours dans la corbeille, puis sont effacées pour de bon. */

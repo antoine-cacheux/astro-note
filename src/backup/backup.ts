@@ -68,7 +68,7 @@ export async function exportArchive(
   const folders = await db.all<BackupFolder>('SELECT id, name, created_at FROM folders');
   const tags = await db.all<BackupTag>('SELECT id, name FROM tags');
   const notes = await db.all<BackupNote>(
-    'SELECT id, title, body, folder_id, created_at, updated_at, bg_color, bg_image, deleted_at FROM notes',
+    'SELECT id, title, body, folder_id, created_at, updated_at, bg_color, bg_image, deleted_at, pinned FROM notes',
   );
   const noteTags = await db.all<{ note_id: string; tag_id: string }>(
     'SELECT note_id, tag_id FROM note_tags',
@@ -155,8 +155,8 @@ async function insertNote(db: Db, note: BackupNote, folderId: string | null): Pr
   const bodyText = htmlToPlainText(note.body ?? '');
   await db.run(
     `INSERT INTO notes (id, title, body, body_text, search_text, folder_id, created_at, updated_at,
-                        bg_color, bg_image, deleted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        bg_color, bg_image, deleted_at, pinned)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       note.id,
       note.title ?? '',
@@ -169,6 +169,7 @@ async function insertNote(db: Db, note: BackupNote, folderId: string | null): Pr
       note.bg_color ?? null,
       note.bg_image ?? null,
       deletedAtOf(note.deleted_at),
+      note.pinned === 1 ? 1 : 0,
     ],
   );
 }

@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { space } from '../ui/theme';
@@ -81,7 +81,7 @@ function Content({ mode, title, text, confirmLabel, error, onSubmit, onClose }: 
             onSubmitEditing={mode === 'enter' ? submit : undefined}
           />
           <Pressable onPress={() => setVisible((v) => !v)} hitSlop={8} accessibilityLabel="Afficher le code">
-            <MaterialIcons name={visible ? 'visibility-off' : 'visibility'} size={22} color={t.colors.textMuted} />
+            <Icon name={visible ? 'visibility-off' : 'visibility'} size={22} color={t.colors.textMuted} />
           </Pressable>
         </View>
         {mode === 'new' && (

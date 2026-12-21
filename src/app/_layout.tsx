@@ -1,9 +1,9 @@
-import { Stack, router } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, View } from 'react-native';
-import { RoundIconButton } from '../components/RoundIconButton';
-import { ScreenTitle } from '../components/ScreenTitle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TopFade } from '../components/TopFade';
 import { ThemeBackdrop } from '../components/ThemeBackdrop';
 import { UndoBar } from '../components/UndoBar';
 import { RepoProvider } from '../data/RepoProvider';
@@ -27,6 +27,7 @@ export default function RootLayout() {
 /** Navigation principale, aux couleurs du thème, avec son décor en fond. */
 function ThemedStack() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
 
   // Widgets de l'écran d'accueil : redessinés en quittant l'app (notes
   // modifiées ou supprimées, import, changement de thème…).
@@ -47,40 +48,24 @@ function ThemedStack() {
         // l'animation d'ouverture, le nouvel écran cache aussitôt l'ancien
         // (avec un fond transparent, le texte de l'écran précédent restait
         // visible à travers jusqu'à la fin de la transition).
-        screenLayout={({ children }) => (
-          <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+        screenLayout={({ route, children }) => (
+          // Titres dans le contenu (PageHeader), qui défile dessous : la marge du haut
+          // garde la barre d'état dégagée. La note gère la sienne (son fond va jusqu'en haut).
+          <View
+            style={{ flex: 1, backgroundColor: t.colors.bg, paddingTop: route.name === 'note/[id]' ? 0 : insets.top }}
+          >
             <ThemeBackdrop />
             {children}
+            {route.name !== 'note/[id]' && <TopFade top={insets.top} />}
           </View>
         )}
         screenOptions={{
-          headerTitle: ({ children }) => (
-            <ScreenTitle
-              style={{
-                fontFamily: t.fonts.bold,
-                fontWeight: t.fonts.bold ? undefined : '600',
-                fontSize: t.fonts.scale ? Math.round(18 * t.fonts.scale) : 18,
-                color: t.colors.text,
-              }}
-            >
-              {children}
-            </ScreenTitle>
-          ),
-          headerStyle: { backgroundColor: t.colors.bg },
-          headerTintColor: t.colors.text,
-          headerShadowVisible: false,
+          // Pas d'en-tête fixe : chaque écran place son titre en tête de son contenu (PageHeader).
+          headerShown: false,
           contentStyle: { backgroundColor: t.colors.bg },
-          headerBackButtonDisplayMode: 'minimal',
-          // Retour : bouton rond à contour, comme les autres boutons d'en-tête.
-          headerLeft: ({ canGoBack }) =>
-            canGoBack ? (
-              <View style={{ marginRight: 8 }}>
-                <RoundIconButton icon="arrow-back" onPress={() => router.back()} accessibilityLabel="Retour" />
-              </View>
-            ) : null,
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="note/[id]" options={{ title: '' }} />
         <Stack.Screen name="folder/[id]" options={{ title: '' }} />
         <Stack.Screen name="tags" options={{ title: 'Étiquettes' }} />

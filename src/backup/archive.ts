@@ -37,6 +37,8 @@ export interface BackupNote {
   bg_image?: string | null;
   /** Date de mise à la corbeille ; absente des sauvegardes antérieures à la V1.5. */
   deleted_at?: number | null;
+  /** 1 = note épinglée (absent des sauvegardes antérieures à la V1.13). */
+  pinned?: number | null;
 }
 export interface BackupNoteTag {
   note_id: string;

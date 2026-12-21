@@ -1,4 +1,3 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import {
   CoreBridge,
   ImageBridge,
@@ -13,9 +12,9 @@ import { Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackgroundPicker } from '../../components/BackgroundPicker';
@@ -27,12 +26,16 @@ import {
   type ImageCommand,
 } from '../../components/editorImageScript';
 import { FolderPickerModal } from '../../components/FolderPickerModal';
-import { FormatToolbar } from '../../components/FormatToolbar';
+import { NoteToolbar, type AstroEditor } from '../../components/FormatToolbar';
 import { ImageActionsSheet, type ImageAction } from '../../components/ImageActionsSheet';
 import { ImageCropper } from '../../components/ImageCropper';
 import { ImageViewer } from '../../components/ImageViewer';
 import { NameDialog } from '../../components/NameDialog';
+import { TopFade } from '../../components/TopFade';
+import { NoteSearchBar } from '../../components/NoteSearchBar';
+import { PageHeader } from '../../components/PageHeader';
 import { RoundIconButton } from '../../components/RoundIconButton';
+import { TableMenuSheet } from '../../components/TableMenuSheet';
 import { showUndo } from '../../components/UndoBar';
 import { VaultAccessScreen } from '../../components/VaultAccess';
 import { VaultUnlockModal } from '../../components/VaultUnlockModal';
@@ -42,6 +45,9 @@ import { useRepos, useVault } from '../../data/RepoProvider';
 import { enqueueWrite } from '../../data/writeQueue';
 import { refreshNoteWidgets } from '../../widget/refresh';
 import { formatNoteDate } from '../../domain/format';
+import { AstroBridge, astroState } from '../../editor/AstroBridge';
+import { ASTRO_EVENT, type AstroEvent } from '../../editor/astroProtocol';
+import { editorHtml } from '../../editor/editorHtml';
 import type { Folder } from '../../domain/models';
 import { extractImagePaths, htmlToPlainText } from '../../domain/richText';
 import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
@@ -62,16 +68,16 @@ const SAVE_DELAY_MS = 500;
  */
 function editorCss(t: Theme): string {
   return `
-  :root { --text: ${t.colors.text}; --muted: ${t.colors.textMuted}; --line: ${t.colors.border}; }
+  :root { --text: ${t.colors.text}; --muted: ${t.colors.textMuted}; --line: ${t.colors.border}; --accent: ${t.colors.accent}; --surface: ${t.colors.surface}; }
   * { font-family: -apple-system, Roboto, sans-serif; box-sizing: border-box; }
   html, body { background: transparent; margin: 0; padding: 0; overflow-x: hidden; }
   .tentap-root, #root > div:nth-of-type(1) { overflow-x: hidden; }
   body { color: var(--text); caret-color: ${t.colors.accent}; font-size: 16px; line-height: 1.5; }
   .ProseMirror { padding: 0 16px 32px; overflow-wrap: anywhere; max-width: 100vw; }
   .is-editor-empty:first-child::before { color: var(--muted) !important; }
-  h1 { font-size: 26px; margin: 12px 0 6px; } h2 { font-size: 21px; margin: 10px 0 4px; } h3 { font-size: 18px; margin: 8px 0 4px; }
+  h1 { font-size: 26px; margin: 12px 0 6px; } h2 { font-size: 21px; margin: 10px 0 4px; } h3 { font-size: 18px; margin: 8px 0 4px; } h4 { font-size: 16px; margin: 8px 0 4px; }
   p { margin: 4px 0; }
-  a { color: ${t.colors.accent}; }
+  a { color: var(--accent); }
   blockquote { border-left: 3px solid var(--line); margin: 8px 0; padding-left: 12px; color: var(--muted); }
   mark { border-radius: 3px; padding: 0 2px; }
   ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-through; color: var(--muted); }
@@ -90,23 +96,58 @@ function editorCss(t: Theme): string {
 /** Couleurs du texte de la note : un fond de note (toujours clair) impose un texte foncé. */
 function noteTextColors(t: Theme, onLightBackground: boolean) {
   return onLightBackground
-    ? { text: NOTE_TEXT_ON_COLOR, muted: '#5F5F5F', line: 'rgba(0,0,0,0.18)' }
-    : { text: t.colors.text, muted: t.colors.textMuted, line: t.colors.border };
+    ? { text: NOTE_TEXT_ON_COLOR, muted: '#5F5F5F', line: 'rgba(0,0,0,0.18)', accent: t.noteAccent, surface: '#FFFFFF' }
+    : {
+        text: t.colors.text,
+        muted: t.colors.textMuted,
+        line: t.colors.border,
+        accent: t.colors.accent,
+        surface: t.colors.surface,
+      };
 }
 
-function noteTextScript(c: { text: string; muted: string; line: string }): string {
-  return `(function(){var s=document.documentElement.style;s.setProperty('--text','${c.text}');s.setProperty('--muted','${c.muted}');s.setProperty('--line','${c.line}');})();true;`;
+function noteTextScript(c: Record<string, string>): string {
+  const sets = Object.entries(c)
+    .map(([k, v]) => `s.setProperty('--${k}','${v}');`)
+    .join('');
+  return `(function(){var s=document.documentElement.style;${sets}})();true;`;
 }
+
+/** Message de la page de l'éditeur : position du texte (défilement). */
+const SCROLL_MESSAGE = 'astro-scroll';
+
+/** Signale le défilement du texte à l'app (au plus toutes les 80 ms). */
+const SCROLL_SCRIPT = `(function(){
+  var last = -1, timer = null, scroller = null;
+  function send(){
+    timer = null;
+    var el = scroller || document.scrollingElement || document.documentElement;
+    var y = Math.round(el.scrollTop), max = Math.round(el.scrollHeight - el.clientHeight);
+    if (y === last) return;
+    last = y;
+    window.ReactNativeWebView.postMessage(JSON.stringify({ type: '${SCROLL_MESSAGE}', payload: { y: y, max: max } }));
+  }
+  // Capture : reçoit aussi le défilement d'un bloc intérieur (celui qui défile, pas un tableau).
+  document.addEventListener('scroll', function(e){
+    var t = e.target === document ? null : e.target;
+    if (t && t.closest && t.closest('.tableWrapper')) return;
+    scroller = t;
+    if (!timer) timer = setTimeout(send, 80);
+  }, { passive: true, capture: true });
+})();true;`;
 
 /** Dossier de l'app : les images du texte y sont référencées par chemin relatif (« images/… »). */
 const DOCUMENT_BASE_URL = Paths.document.uri.endsWith('/') ? Paths.document.uri : `${Paths.document.uri}/`;
 
 function editorExtensions(t: Theme) {
   return [
-    ...TenTapStartKit.filter((bridge) => bridge !== ImageBridge && bridge !== CoreBridge && bridge !== PlaceholderBridge),
+    ...TenTapStartKit.filter(
+      (bridge) => bridge !== ImageBridge && bridge !== CoreBridge && bridge !== PlaceholderBridge,
+    ),
     ImageBridge.configureExtension({ inline: false, allowBase64: false }),
     CoreBridge.configureCSS(editorCss(t)),
     PlaceholderBridge.configureExtension({ placeholder: 'Écrivez votre note…' }),
+    AstroBridge,
   ];
 }
 
@@ -128,14 +169,22 @@ export default function NoteScreen() {
   const vaultMode = params.vault === '1';
   const open = useVaultOpen();
   if (vaultMode && !open) {
-    return (
-      <>
-        <Stack.Screen options={{ title: '' }} />
-        <VaultAccessScreen />
-      </>
-    );
+    return <LockedNote />;
   }
   return <NoteLoader key={`${params.id}-${vaultMode}`} vaultMode={vaultMode} />;
+}
+
+/** Note du Coffre, Coffre fermé : retour et écran d'ouverture du Coffre. */
+function LockedNote() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top }}>
+      <View style={{ paddingHorizontal: space.lg }}>
+        <PageHeader title="" back />
+      </View>
+      <VaultAccessScreen />
+    </View>
+  );
 }
 
 /** Charge la note, puis affiche l'éditeur (qui a besoin du contenu initial). */
@@ -162,11 +211,11 @@ function NoteLoader({ vaultMode }: { vaultMode: boolean }) {
         }
         await source.prepare(note); // images du Coffre déchiffrées avant l'affichage
         setInitial({
-            id: note.id,
-            title: note.title,
-            body: note.body,
-            folderId: note.folderId,
-            bgColor: note.bgColor,
+          id: note.id,
+          title: note.title,
+          body: note.body,
+          folderId: note.folderId,
+          bgColor: note.bgColor,
           bgImage: note.bgImage,
         });
       })
@@ -225,6 +274,8 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
   const [imageMenu, setImageMenu] = useState<{ src: string; percent: number | null } | null>(null);
   const [cropping, setCropping] = useState<string | null>(null);
   const [viewed, setViewed] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [tableMenuOpen, setTableMenuOpen] = useState(false);
 
   const draft = useRef({ title: initial.title, body: initial.body, dirty: false });
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -242,7 +293,9 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
     initialContent: initial.body,
     webviewBaseURL: DOCUMENT_BASE_URL,
     bridgeExtensions: extensions,
-  });
+    // Page de l'éditeur compilée depuis editor-web/ (TenTap + tableaux, recherche, listes…).
+    customSource: editorHtml,
+  }) as AstroEditor;
   const editorState = useBridgeState(editor);
 
   // Aperçu immédiat : l'éditeur (une page web) met un instant à démarrer. En
@@ -529,14 +582,6 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
     }
   }
 
-  function chooseImageSource() {
-    Alert.alert('Insérer une image', undefined, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Appareil photo', onPress: () => insertImage('camera') },
-      { text: 'Galerie', onPress: () => insertImage('library') },
-    ]);
-  }
-
   function onWebMessage(event: WebViewMessageEvent) {
     let message: { type?: string; payload?: { src?: string; width?: number; containerWidth?: number } };
     try {
@@ -544,10 +589,53 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
     } catch {
       return;
     }
+    if (message.type === SCROLL_MESSAGE) {
+      onEditorScroll(message.payload as unknown as { y: number; max: number });
+      return;
+    }
+    if (message.type === ASTRO_EVENT) {
+      onAstroEvent(message.payload as unknown as AstroEvent);
+      return;
+    }
     if (message.type !== IMAGE_TAP_MESSAGE || !message.payload?.src) return;
     const { src, width = 0, containerWidth = 0 } = message.payload;
     setImageMenu({ src, percent: containerWidth ? (width / containerWidth) * 100 : null });
   }
+
+  // --- Bloc du haut replié au défilement ------------------------------------
+
+  const [collapsed, setCollapsed] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState<number | null>(null);
+  const [collapse] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(collapse, { toValue: collapsed ? 1 : 0, duration: 180, useNativeDriver: false }).start();
+  }, [collapsed, collapse]);
+
+  /**
+   * Position du texte dans l'éditeur. Écart entre repli et retour, et seulement
+   * pour un texte assez long : replier agrandit l'éditeur, et un texte court
+   * reviendrait aussitôt tout en haut (le bloc réapparaîtrait en boucle).
+   */
+  function onEditorScroll({ y, max }: { y: number; max: number }) {
+    if (!collapsed && y > 40 && max > 240) setCollapsed(true);
+    else if (collapsed && y < 8) setCollapsed(false);
+  }
+
+  function onAstroEvent(event: AstroEvent | undefined) {
+    if (event?.event === 'tableMenu') setTableMenuOpen(true);
+    else if (event?.event === 'openLink') {
+      Linking.openURL(event.url).catch(() => Alert.alert('Lien', 'Aucune application ne peut ouvrir ce lien.'));
+    }
+  }
+
+  // --- Recherche dans la note -------------------------------------------------
+
+  const searchQuery = useCallback((query: string) => editor.astro({ cmd: 'search', query }), [editor]);
+  function closeSearch() {
+    setSearchOpen(false);
+    editor.astro({ cmd: 'search', query: '' });
+  }
+  const astro = astroState(editorState);
 
   function onImageAction(action: ImageAction) {
     const src = imageMenu?.src;
@@ -634,36 +722,36 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
       'Mettre à la corbeille ?',
       `La note restera ${source.vault ? 'dans la corbeille du Coffre' : 'dans la corbeille'} pendant 30 jours : vous pourrez la restaurer d’ici là.`,
       [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Corbeille',
-        style: 'destructive',
-        onPress: () => {
-          if (saveTimer.current) clearTimeout(saveTimer.current);
-          // Dernière frappe enregistrée avec la note, qui part ensuite à la
-          // corbeille (une note vide, elle, est simplement effacée).
-          const pending = draft.current.dirty ? { title: draft.current.title, body: draft.current.body } : null;
-          draft.current.dirty = false;
-          deleted.current = true;
-          enqueueWrite(async () => {
-            const id = noteId.current;
-            if (!id) return;
-            if (pending) await source.update(id, pending);
-            if (await source.isEmpty(id)) {
-              const files = await source.remove(id);
-              files.forEach(deleteImageFile);
-            } else {
-              await source.trash(id);
-              showUndo('Note mise à la corbeille', async () => {
-                await enqueueWrite(() => source.restore(id));
-                if (!source.vault) refreshNoteWidgets();
-              });
-            }
-          });
-          if (!source.vault) refreshNoteWidgets();
-          router.back();
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Corbeille',
+          style: 'destructive',
+          onPress: () => {
+            if (saveTimer.current) clearTimeout(saveTimer.current);
+            // Dernière frappe enregistrée avec la note, qui part ensuite à la
+            // corbeille (une note vide, elle, est simplement effacée).
+            const pending = draft.current.dirty ? { title: draft.current.title, body: draft.current.body } : null;
+            draft.current.dirty = false;
+            deleted.current = true;
+            enqueueWrite(async () => {
+              const id = noteId.current;
+              if (!id) return;
+              if (pending) await source.update(id, pending);
+              if (await source.isEmpty(id)) {
+                const files = await source.remove(id);
+                files.forEach(deleteImageFile);
+              } else {
+                await source.trash(id);
+                showUndo('Note mise à la corbeille', async () => {
+                  await enqueueWrite(() => source.restore(id));
+                  if (!source.vault) refreshNoteWidgets();
+                });
+              }
+            });
+            if (!source.vault) refreshNoteWidgets();
+            router.back();
+          },
         },
-      },
       ],
     );
   }
@@ -685,64 +773,100 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
   const inkMuted = lightNote ? '#5F5F5F' : t.colors.textMuted;
 
   return (
-    <View style={[styles.screen, { backgroundColor: background, paddingBottom: keyboardHeight }]}>
+    <View
+      style={[styles.screen, { backgroundColor: background, paddingTop: insets.top, paddingBottom: keyboardHeight }]}
+    >
       <StatusBar style={lightNote || !t.dark ? 'dark' : 'light'} />
-      <Stack.Screen
-        options={{
-          title: '',
-          headerStyle: { backgroundColor: background },
-          headerTintColor: ink,
-          headerRight: () => (
-            <View style={styles.headerButtons}>
-              <RoundIconButton icon="palette" onPress={() => setBackgroundOpen(true)} accessibilityLabel="Fond de la note" />
-              <RoundIconButton onPress={confirmDelete} accessibilityLabel="Mettre la note à la corbeille">
-                <ThemeIcon name="trash" size={22} color={t.colors.text} />
-              </RoundIconButton>
-            </View>
-          ),
-        }}
-      />
-
       {meta.bgImage && (
         <>
-          <Image source={{ uri: imageUri(meta.bgImage) }} cachePolicy={imageCachePolicy(meta.bgImage)} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image
+            source={{ uri: imageUri(meta.bgImage) }}
+            cachePolicy={imageCachePolicy(meta.bgImage)}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: photoVeil(meta.bgColor) }]} />
         </>
       )}
 
-      <View style={styles.header}>
-        <TextInput
-          value={title}
-          onChangeText={(v) => {
-            setTitle(v);
-            scheduleSave({ title: v });
-          }}
-          placeholder="Titre"
-          placeholderTextColor={inkMuted}
-          style={[styles.title, { color: ink }]}
-          autoFocus={isNew}
-          multiline
-          submitBehavior="blurAndSubmit"
-          returnKeyType="next"
-          onSubmitEditing={() => editor.focus('end')}
-        />
-
-        {/* En cours de saisie du texte, on libère de la place pour l'éditeur. */}
-        {!editingBody && (
-          <View style={styles.metaRow}>
-            <Chip
-              label={folderName}
-              icon={source.vault ? 'lock' : meta.folderId ? 'folder-open' : 'inbox'}
-              selected={source.vault || !!meta.folderId}
-              onPress={() => setFolderPickerOpen(true)}
-            />
-            {meta.tags.map((t) => (
-              <Chip key={t.id} label={`#${t.name}`} onRemove={() => removeTag(t.id)} />
-            ))}
-            <Chip label="Étiquette" icon="add" onPress={() => setTagDialogOpen(true)} />
+      {/* Bloc du haut (boutons, titre, dossier, étiquettes) : replié quand on fait
+          défiler le texte, pour ne rien cacher pendant la lecture ; revient en haut du texte. */}
+      <Animated.View
+        style={[
+          styles.collapsible,
+          headerHeight !== null && {
+            height: collapse.interpolate({ inputRange: [0, 1], outputRange: [headerHeight, 0] }),
+            opacity: collapse.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: 'clamp' }),
+          },
+        ]}
+      >
+        <View style={styles.header} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
+          <View style={styles.topBar}>
+            <RoundIconButton icon="arrow-back" onPress={() => router.back()} accessibilityLabel="Retour" />
+            <View style={styles.headerButtons}>
+              <RoundIconButton
+                icon="search"
+                onPress={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+                accessibilityLabel="Rechercher dans la note"
+              />
+              <RoundIconButton
+                icon="palette"
+                onPress={() => setBackgroundOpen(true)}
+                accessibilityLabel="Fond de la note"
+              />
+              <RoundIconButton onPress={confirmDelete} accessibilityLabel="Mettre la note à la corbeille">
+                <ThemeIcon name="trash" size={22} color={t.colors.text} />
+              </RoundIconButton>
+            </View>
           </View>
-        )}
-      </View>
+          <TextInput
+            value={title}
+            onChangeText={(v) => {
+              setTitle(v);
+              scheduleSave({ title: v });
+            }}
+            placeholder="Titre"
+            placeholderTextColor={inkMuted}
+            style={[styles.title, { color: ink }]}
+            autoFocus={isNew}
+            multiline
+            submitBehavior="blurAndSubmit"
+            returnKeyType="next"
+            onSubmitEditing={() => editor.focus('end')}
+          />
+
+          {/* En cours de saisie du texte, on libère de la place pour l'éditeur. */}
+          {!editingBody && !searchOpen && (
+            <View style={styles.metaRow}>
+              <Chip
+                label={folderName}
+                icon={source.vault ? 'lock' : meta.folderId ? 'folder-open' : 'inbox'}
+                selected={source.vault || !!meta.folderId}
+                onPress={() => setFolderPickerOpen(true)}
+              />
+              {meta.tags.map((t) => (
+                <Chip key={t.id} label={`#${t.name}`} onRemove={() => removeTag(t.id)} />
+              ))}
+              <Chip label="Étiquette" icon="add" onPress={() => setTagDialogOpen(true)} />
+              {meta.updatedAt ? (
+                <Text style={[styles.updated, { color: inkMuted }]}>Modifiée : {formatNoteDate(meta.updatedAt)}</Text>
+              ) : null}
+            </View>
+          )}
+        </View>
+      </Animated.View>
+
+      {searchOpen && (
+        <View style={styles.searchWrap}>
+          <NoteSearchBar
+            count={astro.astroSearchCount ?? 0}
+            index={astro.astroSearchIndex ?? 0}
+            onQuery={searchQuery}
+            onStep={(delta) => editor.astro({ cmd: 'searchStep', delta })}
+            onClose={closeSearch}
+          />
+        </View>
+      )}
 
       <View style={styles.editor}>
         <RichText
@@ -756,6 +880,7 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
           onMessage={onWebMessage}
           onLoad={() => {
             editor.webviewRef.current?.injectJavaScript(EDITOR_IMAGE_SCRIPT);
+            editor.webviewRef.current?.injectJavaScript(SCROLL_SCRIPT);
             editor.webviewRef.current?.injectJavaScript(noteTextScript(noteTextColors(t, lightNote)));
             setWebLoaded(true);
           }}
@@ -772,36 +897,14 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
             <Text style={[styles.previewText, { color: ink }]}>{previewText}</Text>
           </Animated.View>
         )}
+        {/* En lecture (en-tête replié), le texte disparaît en fondu sous le haut de l'écran. */}
+        {collapsed && !meta.bgImage && <TopFade top={0} color={background} />}
       </View>
 
-      {editingBody ? (
-        <FormatToolbar editor={editor} onInsertImage={chooseImageSource} />
-      ) : (
+      {/* Pendant la lecture (texte défilé, sans saisie), la barre d'outils s'efface aussi. */}
+      {(editingBody || !collapsed) && (
         <View style={[styles.toolbar, { paddingBottom: keyboardOpen ? space.sm : Math.max(insets.bottom, space.sm) }]}>
-          <Pressable
-            onPress={() => insertImage('library')}
-            style={styles.toolButton}
-            disabled={busy}
-            accessibilityLabel="Insérer une image de la galerie"
-          >
-            <MaterialIcons name="add-photo-alternate" size={24} color={t.colors.text} />
-          </Pressable>
-          <Pressable
-            onPress={() => insertImage('camera')}
-            style={styles.toolButton}
-            disabled={busy}
-            accessibilityLabel="Prendre une photo"
-          >
-            <MaterialIcons name="photo-camera" size={24} color={t.colors.text} />
-          </Pressable>
-          <Pressable onPress={() => editor.focus('end')} style={styles.toolButton} accessibilityLabel="Mettre en forme le texte">
-            <MaterialIcons name="text-format" size={26} color={t.colors.text} />
-          </Pressable>
-          <Pressable onPress={() => setBackgroundOpen(true)} style={styles.toolButton} accessibilityLabel="Fond de la note">
-            <MaterialIcons name="palette" size={24} color={t.colors.text} />
-          </Pressable>
-          {busy && <ActivityIndicator color={t.colors.accent} />}
-          <Text style={styles.updated}>{meta.updatedAt ? `Modifiée : ${formatNoteDate(meta.updatedAt)}` : ''}</Text>
+          <NoteToolbar editor={editor} editing={editingBody} busy={busy} onInsertImage={insertImage} />
         </View>
       )}
 
@@ -861,6 +964,14 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
         onAction={onImageAction}
         onClose={() => setImageMenu(null)}
       />
+      <TableMenuSheet
+        visible={tableMenuOpen}
+        onAction={(action) => {
+          setTableMenuOpen(false);
+          editor.astro({ cmd: 'table', action });
+        }}
+        onClose={() => setTableMenuOpen(false)}
+      />
       <ImageCropper uri={cropping ? imageUri(cropping) : null} onCancel={() => setCropping(null)} onDone={onCropped} />
       <ImageViewer
         image={
@@ -879,23 +990,15 @@ const useStyles = createStyles((t) => ({
   screen: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.bg },
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  collapsible: { overflow: 'hidden' },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.sm },
+  searchWrap: { paddingHorizontal: space.lg },
   header: { paddingHorizontal: space.lg },
   title: { fontSize: 24, fontWeight: '700', color: t.colors.text, paddingVertical: space.sm },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
   editor: { flex: 1 },
   preview: { paddingHorizontal: 16, paddingTop: 4, overflow: 'hidden' },
   previewText: { fontSize: 16, lineHeight: 24 },
-  toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.md,
-    paddingTop: space.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: t.colors.border,
-    backgroundColor: t.colors.surface,
-    borderRadius: t.radius.sm,
-  },
-  toolButton: { padding: space.sm },
-  updated: { flex: 1, textAlign: 'right', color: t.colors.textMuted, fontSize: 12 },
+  toolbar: { paddingTop: space.sm, flexGrow: 0, flexShrink: 0 },
+  updated: { alignSelf: 'center', fontSize: 12 },
 }));

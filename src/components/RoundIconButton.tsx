@@ -1,11 +1,11 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
 import { TOUCH_TARGET } from '../ui/theme';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
 
 interface Props {
-  icon?: keyof typeof MaterialIcons.glyphMap;
+  icon?: keyof typeof Icon.glyphMap;
   /** Icône dessinée à la place d'une icône Material. */
   children?: ReactNode;
   onPress: () => void;
@@ -27,7 +27,7 @@ export function RoundIconButton({ icon, children, onPress, accessibilityLabel, c
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >
-      {children ?? (icon && <MaterialIcons name={icon} size={22} color={color ?? t.colors.text} />)}
+      {children ?? (icon && <Icon name={icon} size={22} color={color ?? t.colors.text} />)}
     </Pressable>
   );
 }

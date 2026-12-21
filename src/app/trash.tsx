@@ -1,8 +1,9 @@
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NoteCard } from '../components/NoteCard';
+import { PageHeader } from '../components/PageHeader';
 import { RoundIconButton } from '../components/RoundIconButton';
 import { ThemeIcon } from '../components/ThemeIcon';
 import { VaultAccessScreen } from '../components/VaultAccess';
@@ -26,7 +27,9 @@ export default function TrashScreen() {
   if (inVault && !open) {
     return (
       <>
-        <Stack.Screen options={{ title: 'Corbeille du Coffre' }} />
+        <View style={{ paddingHorizontal: space.lg }}>
+          <PageHeader title="Corbeille du Coffre" back />
+        </View>
         <VaultAccessScreen />
       </>
     );
@@ -98,10 +101,14 @@ function TrashList({ inVault }: { inVault: boolean }) {
         text: 'Supprimer définitivement',
         style: 'destructive',
         onPress: () =>
-          Alert.alert('Supprimer définitivement ?', `${name} sera effacée, avec ses images. Impossible de revenir en arrière.`, [
-            { text: 'Annuler', style: 'cancel' },
-            { text: 'Supprimer', style: 'destructive', onPress: () => write(() => store.remove(note.id)) },
-          ]),
+          Alert.alert(
+            'Supprimer définitivement ?',
+            `${name} sera effacée, avec ses images. Impossible de revenir en arrière.`,
+            [
+              { text: 'Annuler', style: 'cancel' },
+              { text: 'Supprimer', style: 'destructive', onPress: () => write(() => store.remove(note.id)) },
+            ],
+          ),
       },
       { text: 'Restaurer', onPress: () => write(() => store.restore(note.id)) },
     ]);
@@ -122,29 +129,29 @@ function TrashList({ inVault }: { inVault: boolean }) {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen
-        options={{
-          title: inVault ? 'Corbeille du Coffre' : 'Corbeille',
-          headerRight:
-            notes.length > 0
-              ? () => (
-                  <RoundIconButton onPress={confirmEmpty} accessibilityLabel="Vider la corbeille">
-                    <ThemeIcon name="trash" size={22} color={t.colors.danger} />
-                  </RoundIconButton>
-                )
-              : undefined,
-        }}
-      />
       <FlatList
         data={notes}
         keyExtractor={(n) => n.id}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + space.xl }]}
         ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
         ListHeaderComponent={
-          <Text style={styles.hint}>
-            Les notes sont effacées pour de bon {TRASH_RETENTION_DAYS} jours après leur suppression. Touchez une note
-            pour la restaurer.
-          </Text>
+          <>
+            <PageHeader
+              title={inVault ? 'Corbeille du Coffre' : 'Corbeille'}
+              back
+              right={
+                notes.length > 0 && (
+                  <RoundIconButton onPress={confirmEmpty} accessibilityLabel="Vider la corbeille">
+                    <ThemeIcon name="trash" size={22} color={t.colors.danger} />
+                  </RoundIconButton>
+                )
+              }
+            />
+            <Text style={styles.hint}>
+              Les notes sont effacées pour de bon {TRASH_RETENTION_DAYS} jours après leur suppression. Touchez une note
+              pour la restaurer.
+            </Text>
+          </>
         }
         renderItem={({ item }) => {
           const days = trashDaysLeft(item.deletedAt ?? now, now);

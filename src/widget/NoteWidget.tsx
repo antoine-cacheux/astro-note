@@ -4,13 +4,15 @@
  *
  * Il est dessiné par react-native-android-widget : uniquement ses primitives
  * (FlexWidget, TextWidget, ListWidget), pas de hooks ni de composants React Native.
- * - en-tête : titre de la note (toucher → ouvre la note dans l'app) ;
+ * - en-tête : titre de la note et bouton rond « ouvrir » (toucher → ouvre la note) ;
  * - corps : liste défilante ; toucher une case la coche / décoche.
+ * Couleurs : celles du système Android (Material You) quand il en fournit, comme
+ * les widgets Google voisins ; sinon celles du thème de l'app.
  */
-import { FlexWidget, ListWidget, TextWidget } from 'react-native-android-widget';
+import { FlexWidget, ListWidget, SvgWidget, TextWidget } from 'react-native-android-widget';
 import type { WidgetRow } from '../domain/widgetContent';
-import { NOTE_TEXT_ON_COLOR, type Theme } from '../ui/theme';
-import type { WidgetState } from './widgetData';
+import { NOTE_TEXT_ON_COLOR } from '../ui/theme';
+import type { WidgetLook, WidgetState } from './widgetData';
 
 type Hex = `#${string}`;
 const hex = (c: string): Hex => (c.startsWith('#') ? (c as Hex) : '#000000');
@@ -28,15 +30,37 @@ interface Palette {
   border: Hex;
 }
 
-function palette(theme: Theme, noteColor: string | null): Palette {
+function palette({ theme, system, dark }: WidgetLook, noteColor: string | null): Palette {
   const c = theme.colors;
+  if (system) {
+    // Rôles Material You des widgets : fond accent2 très clair (ou neutre foncé),
+    // bouton et cases dans la couleur principale (accent1).
+    const p = system;
+    return dark
+      ? {
+          bg: hex(p.neutral1['800']),
+          text: hex(p.neutral1['50']),
+          muted: hex(p.neutral2['200']),
+          accent: hex(p.accent1['200']),
+          onAccent: hex(p.accent1['800']),
+          border: hex(p.neutral2['600']),
+        }
+      : {
+          bg: hex(p.accent2['50']),
+          text: hex(p.neutral1['900']),
+          muted: hex(p.neutral2['700']),
+          accent: hex(p.accent1['600']),
+          onAccent: hex(p.accent1['0']),
+          border: hex(p.neutral2['300']),
+        };
+  }
   if (noteColor) {
     // Fond de note choisi : couleurs douces, texte foncé (comme dans l'app).
     return {
       bg: hex(noteColor),
       text: hex(NOTE_TEXT_ON_COLOR),
       muted: '#5F5F5F',
-      accent: theme.dark ? '#3F5136' : hex(c.accent),
+      accent: hex(theme.noteAccent),
       onAccent: '#FFFFFF',
       border: '#00000033' as Hex,
     };
@@ -51,8 +75,14 @@ function palette(theme: Theme, noteColor: string | null): Palette {
   };
 }
 
-function Message({ theme, title, text }: { theme: Theme; title: string; text: string }) {
-  const p = palette(theme, null);
+/** Flèche « ouvrir » épaisse (trait arrondi), dessinée en SVG. */
+function openArrow(color: string) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M7 17 L17 7 M9 7 H17 V15" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function Message({ look, title, text }: { look: WidgetLook; title: string; text: string }) {
+  const { theme } = look;
+  const p = palette(look, null);
   return (
     <FlexWidget
       clickAction="OPEN_APP"
@@ -168,12 +198,12 @@ function Row({ row, noteId, p }: { row: WidgetRow; noteId: string; p: Palette })
 export function NoteWidget({ state }: { state: WidgetState }) {
   const { theme } = state;
   if (state.kind === 'unconfigured') {
-    return <Message theme={theme} title="Astro Note" text="Maintenez le widget appuyé pour choisir une note." />;
+    return <Message look={state} title="Astro Note" text="Maintenez le widget appuyé pour choisir une note." />;
   }
   if (state.kind === 'missing') {
     return (
       <Message
-        theme={theme}
+        look={state}
         title="Note introuvable"
         text="Elle a été supprimée. Maintenez le widget appuyé pour en choisir une autre."
       />
@@ -181,7 +211,7 @@ export function NoteWidget({ state }: { state: WidgetState }) {
   }
 
   const { note } = state;
-  const p = palette(theme, note.bgColor);
+  const p = palette(state, note.bgColor);
   const rows = note.rows.length ? note.rows : [{ kind: 'text', text: 'Note vide', depth: 0 } as WidgetRow];
   return (
     <FlexWidget
@@ -201,21 +231,35 @@ export function NoteWidget({ state }: { state: WidgetState }) {
           width: 'match_parent',
           flexDirection: 'row',
           alignItems: 'center',
-          paddingHorizontal: 14,
-          paddingTop: 12,
-          paddingBottom: 8,
+          paddingLeft: 16,
+          paddingRight: 10,
+          paddingTop: 10,
+          paddingBottom: 4,
         }}
       >
-        <TextWidget
-          text={note.title || 'Sans titre'}
-          maxLines={1}
-          truncate="END"
-          style={{ fontSize: 17, fontWeight: 'bold', color: p.text }}
-        />
-        <FlexWidget style={{ flex: 1 }} />
-        <TextWidget text="↗" style={{ fontSize: 16, color: p.accent }} />
+        <FlexWidget style={{ flex: 1 }}>
+          <TextWidget
+            text={note.title || 'Sans titre'}
+            maxLines={1}
+            truncate="END"
+            style={{ fontSize: 18, fontWeight: 'bold', color: p.text }}
+          />
+        </FlexWidget>
+        {/* Bouton rond plein, comme le « + » des widgets Google. */}
+        <FlexWidget
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: p.accent,
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginLeft: 8,
+          }}
+        >
+          <SvgWidget svg={openArrow(p.onAccent)} style={{ width: 22, height: 22 }} />
+        </FlexWidget>
       </FlexWidget>
-      <FlexWidget style={{ width: 'match_parent', height: 1, backgroundColor: p.border }} />
       <ListWidget style={{ height: 'match_parent', width: 'match_parent' }}>
         {rows.map((row, i) => (
           <Row key={i} row={row} noteId={note.id} p={p} />

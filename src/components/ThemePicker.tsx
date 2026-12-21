@@ -1,7 +1,9 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ThemeIconFor } from './ThemeIcon';
-import { applyThemeFonts, space, THEME_CHOICES, THEMES, themeFor, type Theme } from '../ui/theme';
+import { getSystemPalette } from '../ui/systemColors';
+import { applyThemeFonts, space, THEME_CHOICES, themeFor, themeLabel, type Theme } from '../ui/theme';
 import { createStyles, useSetTheme, useTheme } from '../ui/ThemeProvider';
 
 /** Choix du thème : une vignette d'aperçu par thème, dessinée avec ses propres couleurs. */
@@ -9,10 +11,13 @@ export function ThemePicker() {
   const current = useTheme();
   const setTheme = useSetTheme();
   const styles = useStyles();
+  // « Couleurs du système » seulement si le téléphone en fournit (Android 12 et plus).
+  const [palette] = useState(getSystemPalette);
+  const choices = THEME_CHOICES.filter((c) => c !== 'system' || palette || current.choice === 'system');
   return (
     <View style={styles.grid}>
-      {THEME_CHOICES.map((choice) => {
-        const theme = THEMES[choice];
+      {choices.map((choice) => {
+        const theme = themeLabel(choice);
         const selected = choice === current.choice;
         return (
           <Pressable
@@ -23,18 +28,18 @@ export function ThemePicker() {
             accessibilityState={{ selected }}
             accessibilityLabel={`Thème ${theme.name}`}
           >
-            {choice === 'classic' ? (
+            {choice !== 'kawaii' ? (
               // Clair et sombre côte à côte : le thème suit le réglage du téléphone.
               <View style={styles.split}>
-                <Preview theme={themeFor('classic', false)} />
-                <Preview theme={themeFor('classic', true)} />
+                <Preview theme={themeFor(choice, false, palette)} />
+                <Preview theme={themeFor(choice, true, palette)} />
               </View>
             ) : (
-              <Preview theme={theme} />
+              <Preview theme={themeFor(choice, false)} />
             )}
             <View style={styles.labelRow}>
               <Text style={styles.name}>{theme.name}</Text>
-              {selected && <MaterialIcons name="check-circle" size={18} color={current.colors.accent} />}
+              {selected && <Icon name="check-circle" size={18} color={current.colors.accent} />}
             </View>
             <Text style={styles.description}>{theme.description}</Text>
           </Pressable>
@@ -61,7 +66,7 @@ function Preview({ theme }: { theme: Theme }) {
           marginTop: 6,
           backgroundColor: c.surface,
           borderRadius: 10,
-          borderWidth: 1,
+          borderWidth: theme.outlineWidth ? 1 : 0,
           borderColor: c.outline,
           padding: 6,
         }}
@@ -82,7 +87,7 @@ function Preview({ theme }: { theme: Theme }) {
           gap: 4,
           padding: 2,
           borderRadius: 999,
-          borderWidth: 1,
+          borderWidth: theme.outlineWidth ? 1 : 0,
           borderColor: c.outline,
           backgroundColor: c.surface,
         }}

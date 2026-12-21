@@ -1,8 +1,9 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PageHeader } from '../components/PageHeader';
 import { NameDialog } from '../components/NameDialog';
 import { useRepos } from '../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../data/writeQueue';
@@ -58,8 +59,9 @@ export default function TagsScreen() {
     <>
       <ScrollView
         style={styles.screen}
-        contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + space.xl }}
+        contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: insets.bottom + space.xl }}
       >
+        <PageHeader title="Étiquettes" back />
         <View style={styles.card}>
           {loaded && tags.length === 0 && (
             <Text style={styles.empty}>
@@ -68,7 +70,7 @@ export default function TagsScreen() {
           )}
           {tags.map((tag) => (
             <View key={tag.id} style={styles.row}>
-              <MaterialIcons name="label-outline" size={20} color={t.colors.textMuted} />
+              <Icon name="label-outline" size={20} color={t.colors.textMuted} />
               <Text style={styles.rowLabel} numberOfLines={1}>
                 {tag.name}
               </Text>
@@ -79,7 +81,7 @@ export default function TagsScreen() {
                 style={styles.iconButton}
                 accessibilityLabel={`Renommer ${tag.name}`}
               >
-                <MaterialIcons name="edit" size={20} color={t.colors.textMuted} />
+                <Icon name="edit" size={20} color={t.colors.textMuted} />
               </Pressable>
               <Pressable
                 onPress={() => confirmDelete(tag)}
@@ -87,7 +89,7 @@ export default function TagsScreen() {
                 style={styles.iconButton}
                 accessibilityLabel={`Supprimer ${tag.name}`}
               >
-                <MaterialIcons name="delete-outline" size={20} color={t.colors.danger} />
+                <Icon name="delete-outline" size={20} color={t.colors.danger} />
               </Pressable>
             </View>
           ))}
@@ -97,7 +99,7 @@ export default function TagsScreen() {
           style={({ pressed }) => [styles.newButton, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
         >
-          <MaterialIcons name="add" size={22} color={t.colors.accent} />
+          <Icon name="add" size={22} color={t.colors.accent} />
           <Text style={styles.newText}>Nouvelle étiquette</Text>
         </Pressable>
       </ScrollView>
@@ -150,9 +152,11 @@ const useStyles = createStyles((t) => ({
     marginTop: space.lg,
     paddingVertical: space.md,
     borderRadius: t.radius.md,
-    borderWidth: 1,
+    // Sans contours (Couleurs du système) : bouton tonal plein à la place du pointillé.
+    borderWidth: t.outlineWidth ? 1 : 0,
     borderColor: t.colors.accent,
     borderStyle: 'dashed',
+    backgroundColor: t.outlineWidth ? undefined : t.colors.accentSoft,
   },
   newText: { color: t.colors.accent, fontSize: 16, fontWeight: '600' },
 }));
