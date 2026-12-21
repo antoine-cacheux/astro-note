@@ -1,13 +1,18 @@
 import type { IconName } from './Icon';
+import type { SystemPalette } from './systemColors';
 
 /**
- * Thèmes : « classic » est le style vert inspiré d'Android (Material You), décliné
- * en clair et en sombre selon le réglage du téléphone (« classicDark » n'est
- * jamais enregistré : il est choisi à l'affichage). « kawaii » reste clair.
+ * Thèmes :
+ * - « classic » : le thème principal, tout en nuances de beige (il s'appelait
+ *   « Vert » jusqu'à la V1.13 ; l'identifiant enregistré reste « classic ») ;
+ * - « system » : les couleurs Material You du téléphone (Android 12 et plus) ;
+ * - « kawaii » : pastels, toujours clair.
+ * Les deux premiers suivent le mode clair / sombre du téléphone (« classicDark »
+ * et « systemDark » ne sont jamais enregistrés : ils sont choisis à l'affichage).
  */
-export type ThemeId = 'classic' | 'classicDark' | 'kawaii';
+export type ThemeId = 'classic' | 'classicDark' | 'system' | 'systemDark' | 'kawaii';
 /** Thèmes proposés dans les réglages (et enregistrés). */
-export type ThemeChoice = 'classic' | 'kawaii';
+export type ThemeChoice = 'classic' | 'system' | 'kawaii';
 
 export interface ThemeColors {
   /** Fond des écrans. */
@@ -49,6 +54,8 @@ export interface Theme {
   /** Décor dessiné derrière les écrans. */
   backdrop: 'none' | 'kawaii';
   icons: { home: IconName; folders: IconName; settings: IconName; add: IconName };
+  /** Couleur d'accent posée sur un fond de note (toujours clair), même en thème sombre. */
+  noteAccent: string;
   /** Ombre légère des îlots flottants (syntaxe CSS box-shadow). */
   floatShadow: string;
   /** Petit symbole ajouté aux grands titres d'écran. */
@@ -69,29 +76,30 @@ const GREEN_RADIUS = { sm: 12, md: 20, lg: 28, pill: 999 };
 const classic: Theme = {
   id: 'classic',
   choice: 'classic',
-  name: 'Vert',
-  description: 'Style Android, clair ou sombre selon le téléphone.',
+  name: 'Beige',
+  description: 'Nuances de beige, clair ou sombre selon le téléphone.',
   dark: false,
   colors: {
-    bg: '#F4F3EE',
-    surface: '#FFFFFF',
-    text: '#1B1C18',
-    textMuted: '#5D6158',
-    border: '#E0E2D9',
-    outline: '#767A71',
-    accent: '#3F5136',
+    bg: '#F3EEE4',
+    surface: '#FCFAF5',
+    text: '#2A251E',
+    textMuted: '#6B6153',
+    border: '#E4DACA',
+    outline: '#8F8472',
+    accent: '#76634A',
     onAccent: '#FFFFFF',
-    accentSoft: '#DCE6D2',
+    accentSoft: '#E9DECB',
     danger: '#BA1A1A',
-    chipBg: '#E9EDE1',
-    overlay: 'rgba(20,22,18,0.45)',
+    chipBg: '#ECE4D6',
+    overlay: 'rgba(42,37,30,0.45)',
   },
   radius: GREEN_RADIUS,
   outlineWidth: 1.25,
   fonts: {},
   backdrop: 'none',
   icons: { home: 'home', folders: 'folder', settings: 'settings', add: 'add' },
-  floatShadow: '0px 2px 8px rgba(27,28,24,0.12)',
+  noteAccent: '#76634A',
+  floatShadow: '0px 2px 8px rgba(42,37,30,0.12)',
   emptyText: 'Aucune note pour l’instant.',
 };
 
@@ -100,17 +108,17 @@ const classicDark: Theme = {
   id: 'classicDark',
   dark: true,
   colors: {
-    bg: '#121410',
-    surface: '#1C1F19',
-    text: '#E3E4DC',
-    textMuted: '#A5AA9E',
-    border: '#30342C',
-    outline: '#8B9084',
-    accent: '#B8CCA8',
-    onAccent: '#203018',
-    accentSoft: '#2F3B29',
+    bg: '#171511',
+    surface: '#221F1A',
+    text: '#EDE6DA',
+    textMuted: '#B3A893',
+    border: '#38332B',
+    outline: '#958A77',
+    accent: '#D8C4A2',
+    onAccent: '#3A2F1E',
+    accentSoft: '#3C3428',
     danger: '#FFB4AB',
-    chipBg: '#262A22',
+    chipBg: '#2C2821',
     overlay: 'rgba(0,0,0,0.6)',
   },
   floatShadow: '0px 2px 10px rgba(0,0,0,0.45)',
@@ -141,14 +149,79 @@ const kawaii: Theme = {
   fonts: { regular: 'Fredoka_400Regular', bold: 'Fredoka_600SemiBold', title: 'Fredoka_600SemiBold' },
   backdrop: 'kawaii',
   icons: { home: 'favorite', folders: 'card-giftcard', settings: 'auto-awesome', add: 'edit' },
+  noteAccent: '#D94F8E',
   floatShadow: '0px 2px 8px rgba(242,109,168,0.18)',
   titleMark: ' ♡',
   emptyText: 'Aucune note pour l’instant… écris la première ! ✿',
 };
 
-export const THEMES: Record<ThemeId, Theme> = { classic, classicDark, kawaii };
-export const THEME_CHOICES: ThemeChoice[] = ['classic', 'kawaii'];
+/**
+ * Thème « Couleurs du système » construit à partir de la palette Material You du
+ * téléphone, réparti comme dans les applis Google : couleur forte (accent1) pour
+ * les éléments actifs, teinte secondaire (accent2) pour les sélections, neutres
+ * légèrement teintés pour les fonds.
+ */
+export function systemTheme(p: SystemPalette, dark: boolean): Theme {
+  const base = {
+    ...classic,
+    choice: 'system' as const,
+    name: 'Couleurs du système',
+    description: 'Les couleurs de votre téléphone (fond d’écran et style).',
+    noteAccent: p.accent1['600'],
+  };
+  if (!dark)
+    return {
+      ...base,
+      id: 'system',
+      dark: false,
+      colors: {
+        bg: p.neutral1['50'],
+        surface: p.neutral1['10'],
+        text: p.neutral1['900'],
+        textMuted: p.neutral2['700'],
+        border: p.neutral2['100'],
+        outline: p.neutral2['500'],
+        accent: p.accent1['600'],
+        onAccent: p.accent1['0'],
+        accentSoft: p.accent2['100'],
+        danger: '#BA1A1A',
+        chipBg: p.neutral2['100'],
+        overlay: 'rgba(0,0,0,0.45)',
+      },
+      floatShadow: '0px 2px 8px rgba(0,0,0,0.12)',
+    };
+  return {
+    ...base,
+    id: 'systemDark',
+    dark: true,
+    colors: {
+      bg: p.neutral1['900'],
+      surface: p.neutral1['800'],
+      text: p.neutral1['100'],
+      textMuted: p.neutral2['200'],
+      border: p.neutral2['800'],
+      outline: p.neutral2['400'],
+      accent: p.accent1['200'],
+      onAccent: p.accent1['800'],
+      accentSoft: p.accent2['700'],
+      danger: '#FFB4AB',
+      chipBg: p.neutral2['800'],
+      overlay: 'rgba(0,0,0,0.6)',
+    },
+    floatShadow: '0px 2px 10px rgba(0,0,0,0.45)',
+  };
+}
+
+export const THEMES: Record<'classic' | 'classicDark' | 'kawaii', Theme> = { classic, classicDark, kawaii };
+export const THEME_CHOICES: ThemeChoice[] = ['classic', 'system', 'kawaii'];
 export const DEFAULT_THEME: ThemeChoice = 'classic';
+
+/** Nom et description d'un choix de thème (pour les réglages). */
+export function themeLabel(choice: ThemeChoice): { name: string; description: string } {
+  if (choice === 'system')
+    return { name: 'Couleurs du système', description: 'Les couleurs de votre téléphone (fond d’écran et style).' };
+  return THEMES[choice];
+}
 
 /**
  * Thème enregistré → thème choisi. Les anciens thèmes retirés (« Côté obscur »,
@@ -156,13 +229,17 @@ export const DEFAULT_THEME: ThemeChoice = 'classic';
  * le thème par défaut.
  */
 export function resolveThemeChoice(value: unknown): ThemeChoice {
-  return value === 'kawaii' ? 'kawaii' : DEFAULT_THEME;
+  return value === 'kawaii' || value === 'system' ? value : DEFAULT_THEME;
 }
 
-/** Thème à afficher pour un choix, selon que le téléphone est en mode sombre. */
-export function themeFor(choice: ThemeChoice, systemDark: boolean): Theme {
-  if (choice === 'classic' && systemDark) return classicDark;
-  return THEMES[choice];
+/**
+ * Thème à afficher pour un choix, selon que le téléphone est en mode sombre.
+ * « Couleurs du système » sans palette (Android 11 et moins) : thème principal.
+ */
+export function themeFor(choice: ThemeChoice, systemDark: boolean, palette?: SystemPalette | null): Theme {
+  if (choice === 'system' && palette) return systemTheme(palette, systemDark);
+  if (choice === 'kawaii') return kawaii;
+  return systemDark ? classicDark : classic;
 }
 
 type Style = Record<string, unknown>;

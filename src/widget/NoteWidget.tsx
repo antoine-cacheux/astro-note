@@ -36,7 +36,7 @@ function palette(theme: Theme, noteColor: string | null): Palette {
       bg: hex(noteColor),
       text: hex(NOTE_TEXT_ON_COLOR),
       muted: '#5F5F5F',
-      accent: theme.dark ? '#3F5136' : hex(c.accent),
+      accent: hex(theme.noteAccent),
       onAccent: '#FFFFFF',
       border: '#00000033' as Hex,
     };

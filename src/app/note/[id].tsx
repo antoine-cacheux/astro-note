@@ -96,7 +96,7 @@ function editorCss(t: Theme): string {
 /** Couleurs du texte de la note : un fond de note (toujours clair) impose un texte foncé. */
 function noteTextColors(t: Theme, onLightBackground: boolean) {
   return onLightBackground
-    ? { text: NOTE_TEXT_ON_COLOR, muted: '#5F5F5F', line: 'rgba(0,0,0,0.18)', accent: '#3F5136', surface: '#FFFFFF' }
+    ? { text: NOTE_TEXT_ON_COLOR, muted: '#5F5F5F', line: 'rgba(0,0,0,0.18)', accent: t.noteAccent, surface: '#FFFFFF' }
     : {
         text: t.colors.text,
         muted: t.colors.textMuted,

@@ -10,7 +10,7 @@ Astro Note est une application Android de prise de notes **100 % locale et priv�
 (Expo SDK 58, React Native, TypeScript, SQLite). Aucune donnée ne quitte le téléphone :
 pas de compte, pas de serveur, pas de permission Internet dans l'APK.
 
-État au 21 décembre 2026 : **V1.13** en cours (branche `v1.13`, partie de `v1.12` ← `v1.11` ← `v1.10`) : épinglage par glissement, animations (diffusion, sélection, bulle liquide du menu), fondu en haut des écrans.
+État au 21 décembre 2026 : **V1.14** en cours (branche `v1.14`, partie de `v1.13` ← `v1.12` ← `v1.11` ← `v1.10`) : thème Beige, thème « Couleurs du système » (Material You), nouvelle icône argentée.
 `master` = V1.8. Nouvelle clé de signature depuis décembre 2026 (voir « Clé de signature »).
 
 | Version | Contenu |
@@ -29,6 +29,7 @@ pas de compte, pas de serveur, pas de permission Internet dans l'APK.
 | V1.11 | Sélection par appui long dans les listes de notes (`NoteList` : prop `selection`, `SelectionBar`, `noteSelection.ts` : corbeille et déplacement annulables) et dans l'onglet Dossiers (renommer, supprimer ; plus de bouton ⋮). Menu principal : texte sous l'icône, icône pleine pour l'onglet actif. Icônes Material Symbols Rounded (`src/ui/Icon.tsx`, police réduite par `scripts/build-icons.py`). Poignée ⠿ à gauche de chaque case, glisser réparé (ombre et barre de dépôt hors de l'éditeur, positions relues dans la note au dépôt). |
 | V1.12 | Plus d'en-têtes de navigation fixes (`headerShown: false`) : titre en tête du contenu (`PageHeader`), marge de barre d'état posée par `screenLayout` (sauf la note). Note : bloc du haut replié au défilement (message `astro-scroll` de `SCROLL_SCRIPT`, avec écart et longueur minimale pour éviter les boucles), barre d'outils masquée pendant la lecture. Menu sans texte, sélection en cases à cocher, lignes de cases plus espacées. |
 | V1.13 | Migration v6 : `notes.pinned` (tri `pinned DESC, updated_at DESC`, `setPinned` sans toucher à `updated_at`) ; Coffre : `pinned` dans le JSON chiffré ; sauvegarde : colonne `pinned` (absente = 0). `SwipeActions` remplace `SwipeToDelete` (droite = épingler, gauche = corbeille). `android_ripple` + `useSelectAnimation` (NoteCard, lignes de dossiers). `TopFade` (dégradé `backgroundImage`) posé par `screenLayout`, et dans la note quand l'en-tête est replié. Bulle liquide de `IslandTabBar` (deux bords animés séparément). Compteur des dossiers collé à droite. |
+| V1.14 | Thème principal « Beige » (id `classic` conservé). Thème `system` : module natif local `modules/astro-system-colors` (Kotlin, autolinké depuis `./modules`), lu par `src/ui/systemColors.ts` ; `systemTheme(palette, dark)` dans `theme.ts`, palette relue sur `AppState` actif ; cache de `createStyles` par objet thème (WeakMap). `noteAccent` : accent sur fond de note clair. Icône argentée simplifiée (`scripts/draw-app-icon.py`), monochrome pour les icônes à thème. |
 
 ## Choix faits avec l'utilisateur (ne pas les remettre en cause sans lui demander)
 
