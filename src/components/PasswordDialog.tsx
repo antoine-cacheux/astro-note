@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -97,7 +97,7 @@ function Content({ mode, error, onSubmit, onClose }: Props) {
             onSubmitEditing={mode === 'import' ? submit : undefined}
           />
           <Pressable onPress={() => setVisible((v) => !v)} hitSlop={8} accessibilityLabel="Afficher le mot de passe">
-            <MaterialIcons name={visible ? 'visibility-off' : 'visibility'} size={22} color={t.colors.textMuted} />
+            <Icon name={visible ? 'visibility-off' : 'visibility'} size={22} color={t.colors.textMuted} />
           </Pressable>
         </View>
         {mode === 'export' && (

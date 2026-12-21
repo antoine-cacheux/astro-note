@@ -185,6 +185,16 @@ describe('export → import « remplacer tout »', () => {
 });
 
 describe('compatibilité et fond de note', () => {
+  it('conserve l’épinglage (remplacer), absent = non épinglée', async () => {
+    const phone = await seedPhone();
+    await phone.repos.notes.setPinned(phone.idee.id, true);
+    const { archive } = await exportArchive(phone.db, phone.files, 1);
+    const fresh = await setup('fresh');
+    await importArchive(fresh.db, memoryFiles(), archive, 'replace', fresh.deps);
+    expect((await fresh.repos.notes.getById(phone.idee.id))?.pinned).toBe(true);
+    expect((await fresh.repos.notes.getById(phone.courses.id))?.pinned).toBe(false);
+  });
+
   it('restaure le fond (couleur et photo) en mode remplacer', async () => {
     const phone = await seedPhone();
     const { archive } = await exportArchive(phone.db, phone.files, 1);

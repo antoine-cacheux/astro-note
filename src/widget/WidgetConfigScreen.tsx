@@ -9,7 +9,8 @@ import type { WidgetConfigurationScreenProps } from 'react-native-android-widget
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { NoteSummary } from '../domain/models';
 import { normalizeForSearch } from '../domain/text';
-import { DEFAULT_THEME, THEMES, resolveThemeChoice, themeFor, type Theme } from '../ui/theme';
+import { getSystemPalette } from '../ui/systemColors';
+import { DEFAULT_THEME, resolveThemeChoice, themeFor, type Theme } from '../ui/theme';
 import { NoteWidget } from './NoteWidget';
 import {
   getWidgetNoteId,
@@ -21,7 +22,7 @@ import {
 
 export function WidgetConfigScreen({ widgetInfo, renderWidget, setResult }: WidgetConfigurationScreenProps) {
   const [notes, setNotes] = useState<NoteSummary[] | null>(null);
-  const [theme, setTheme] = useState<Theme>(THEMES[DEFAULT_THEME]);
+  const [theme, setTheme] = useState<Theme>(themeFor(DEFAULT_THEME, false));
   const [current, setCurrent] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +31,7 @@ export function WidgetConfigScreen({ widgetInfo, renderWidget, setResult }: Widg
     (async () => {
       const { repos } = await widgetStore();
       const id = await repos.settings.get('theme');
-      setTheme(themeFor(resolveThemeChoice(id), Appearance.getColorScheme() === 'dark'));
+      setTheme(themeFor(resolveThemeChoice(id), Appearance.getColorScheme() === 'dark', getSystemPalette()));
       setCurrent(await getWidgetNoteId(widgetInfo.widgetId));
       setNotes(await listNotesForWidget());
     })().catch((e) => {

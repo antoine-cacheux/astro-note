@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { Image } from 'expo-image';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,7 +25,7 @@ export function ImageViewer({ image, onClose, onDelete }: Props) {
         )}
         <View style={[styles.bar, { top: insets.top + space.sm }]}>
           <Pressable onPress={onClose} hitSlop={12} style={styles.button} accessibilityLabel="Fermer">
-            <MaterialIcons name="close" size={26} color="#fff" />
+            <Icon name="close" size={26} color="#fff" />
           </Pressable>
           <Pressable
             onPress={() => image && onDelete(image)}
@@ -33,7 +33,7 @@ export function ImageViewer({ image, onClose, onDelete }: Props) {
             style={styles.button}
             accessibilityLabel="Supprimer l'image"
           >
-            <MaterialIcons name="delete-outline" size={26} color="#fff" />
+            <Icon name="delete-outline" size={26} color="#fff" />
           </Pressable>
         </View>
       </View>

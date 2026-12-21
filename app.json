@@ -2,7 +2,7 @@
   "expo": {
     "name": "Astro Note",
     "slug": "notes-app",
-    "version": "1.9.0",
+    "version": "1.16.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,16 +12,25 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#DCE6D2",
+        "backgroundColor": "#6A63E4",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.astronote.app",
-      "versionCode": 19
+      "versionCode": 26
     },
     "plugins": [
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/AstroSymbols.ttf",
+            "./assets/fonts/AstroSymbolsFill.ttf"
+          ]
+        }
+      ],
       "expo-router",
       "expo-sqlite",
       "expo-image",

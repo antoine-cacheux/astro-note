@@ -1,12 +1,14 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../../ui/Icon';
 import { ThemeIcon } from '../../components/ThemeIcon';
 import type { ThemeIconName } from '../../components/ThemeIcon';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { openFolderMenu } from '../../components/folderActions';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSelectAnimation } from '../../components/NoteCard';
 import { useIslandInset } from '../../components/IslandTabBar';
 import { NameDialog } from '../../components/NameDialog';
+import { PageHeader } from '../../components/PageHeader';
+import { SelectionBar } from '../../components/SelectionBar';
 import { useRepos, useVault } from '../../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
 import type { Folder } from '../../domain/models';
@@ -59,9 +61,68 @@ export default function FoldersScreen() {
 
   const open = (id: string) => router.push({ pathname: '/folder/[id]', params: { id } });
 
+  // --- Sélection (appui long) : renommer, supprimer --------------------------
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const selected = useMemo(() => folders.filter((f) => selectedIds.has(f.id)), [folders, selectedIds]);
+  const selecting = selected.length > 0;
+  const clearSelection = () => setSelectedIds(new Set());
+
+  function toggle(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  // Retour Android : sort du mode sélection.
+  useEffect(() => {
+    if (!selecting) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSelectedIds(new Set());
+      return true;
+    });
+    return () => sub.remove();
+  }, [selecting]);
+
+  function confirmDeleteSelected() {
+    const chosen = selected;
+    const notes = chosen.reduce((sum, f) => sum + f.noteCount, 0);
+    const many = chosen.length > 1;
+    Alert.alert(
+      many ? `Supprimer ${chosen.length} dossiers ?` : `Supprimer « ${chosen[0].name} » ?`,
+      notes > 0
+        ? `Les notes ne sont pas supprimées : ${notes > 1 ? `${notes} notes passeront` : '1 note passera'} dans « Sans dossier ».`
+        : many
+          ? 'Ces dossiers sont vides.'
+          : 'Ce dossier est vide.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Supprimer',
+          style: 'destructive',
+          onPress: () => {
+            clearSelection();
+            write(async () => {
+              for (const f of chosen) await repos.folders.remove(f.id);
+            }).catch((e) => {
+              console.error('Suppression de dossiers', e);
+              Alert.alert('Erreur', "Les dossiers n'ont pas pu être supprimés.");
+            });
+          },
+        },
+      ],
+    );
+  }
+
   return (
     <>
-      <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: islandInset + space.xl }]}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[styles.content, { paddingBottom: islandInset + space.xl }]}
+      >
+        <PageHeader title="Dossiers" />
         <View style={[styles.card, styles.vaultCard]}>
           <Row
             icon="lock"
@@ -81,21 +142,20 @@ export default function FoldersScreen() {
               icon="folder"
               label={f.name}
               count={f.noteCount}
-              onPress={() => open(f.id)}
-              onMenu={() =>
-                openFolderMenu(f, {
-                  onRename: () => setDialog({ kind: 'rename', folder: f }),
-                  onDelete: () => write(() => repos.folders.remove(f.id)),
-                })
-              }
+              onPress={() => (selecting ? toggle(f.id) : open(f.id))}
+              onLongPress={() => toggle(f.id)}
+              selectionMode={selecting}
+              selected={selectedIds.has(f.id)}
             />
           ))}
         </View>
 
         {loaded && folders.length === 0 && (
-          <Text style={styles.hint}>
-            Créez des dossiers pour classer vos notes (Maison, Travail…).
-          </Text>
+          <Text style={styles.hint}>Créez des dossiers pour classer vos notes (Maison, Travail…).</Text>
+        )}
+
+        {folders.length > 0 && !selecting && (
+          <Text style={styles.tip}>Appui long sur un dossier pour le renommer ou le supprimer.</Text>
         )}
 
         <Pressable
@@ -117,6 +177,28 @@ export default function FoldersScreen() {
           />
         </View>
       </ScrollView>
+
+      {selecting && (
+        <SelectionBar
+          count={selected.length}
+          noun="dossier"
+          bottom={islandInset + space.sm}
+          onClose={clearSelection}
+          actions={[
+            {
+              icon: 'edit',
+              label: 'Renommer',
+              disabled: selected.length !== 1,
+              onPress: () => {
+                const folder = selected[0];
+                clearSelection();
+                setDialog({ kind: 'rename', folder });
+              },
+            },
+            { icon: 'delete-outline', label: 'Supprimer', danger: true, onPress: confirmDeleteSelected },
+          ]}
+        />
+      )}
 
       <NameDialog
         visible={dialog !== null}
@@ -143,17 +225,30 @@ function Row(props: {
   accent?: boolean;
   count?: number;
   onPress: () => void;
-  onMenu?: () => void;
+  onLongPress?: () => void;
+  /** Mode sélection : case à cocher, cochée si `selected`. */
+  selectionMode?: boolean;
+  selected?: boolean;
 }) {
   const t = useTheme();
   const styles = useStyles();
+  const pick = useSelectAnimation(!!props.selected);
+  const checkable = props.selectionMode && props.onLongPress;
   return (
     <Pressable
       onPress={props.onPress}
-      onLongPress={props.onMenu}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
-      accessibilityRole="button"
+      onLongPress={props.onLongPress}
+      delayLongPress={350}
+      // Diffusion depuis le point touché, comme sur les cartes de notes.
+      android_ripple={{ color: t.colors.accent + '33', foreground: true }}
+      style={styles.row}
+      accessibilityRole={checkable ? 'checkbox' : 'button'}
+      accessibilityState={checkable ? { checked: !!props.selected } : undefined}
     >
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.accentSoft, opacity: pick }]}
+      />
       <ThemeIcon name={props.icon} size={22} color={props.accent ? t.colors.accent : t.colors.textMuted} />
       <View style={styles.rowText}>
         <Text style={[styles.rowLabel, props.accent && styles.accentLabel]} numberOfLines={1}>
@@ -162,12 +257,19 @@ function Row(props: {
         {props.detail && <Text style={styles.detail}>{props.detail}</Text>}
       </View>
       {props.count !== undefined && <Text style={styles.count}>{props.count}</Text>}
-      {props.onMenu ? (
-        <Pressable onPress={props.onMenu} hitSlop={8} style={styles.menu} accessibilityLabel={`Options de ${props.label}`}>
-          <MaterialIcons name="more-vert" size={20} color={t.colors.textMuted} />
-        </Pressable>
-      ) : (
-        <View style={styles.menu} />
+      {checkable && (
+        <Animated.View
+          style={{
+            transform: [{ scale: pick.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1.25, 1] }) }],
+          }}
+        >
+          <Icon
+            name={props.selected ? 'check-box' : 'check-box-outline-blank'}
+            filled={props.selected}
+            size={24}
+            color={props.selected ? t.colors.accent : t.colors.textMuted}
+          />
+        </Animated.View>
       )}
     </Pressable>
   );
@@ -175,7 +277,7 @@ function Row(props: {
 
 const useStyles = createStyles((t) => ({
   screen: { flex: 1 }, // fond transparent : le décor du thème apparaît derrière
-  content: { padding: space.lg, paddingBottom: space.xl * 2 },
+  content: { padding: space.lg, paddingTop: 0, paddingBottom: space.xl * 2 },
   card: {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
@@ -187,8 +289,7 @@ const useStyles = createStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    paddingLeft: space.lg,
-    paddingRight: space.xs,
+    paddingHorizontal: space.lg,
     paddingVertical: space.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: t.colors.border,
@@ -200,7 +301,7 @@ const useStyles = createStyles((t) => ({
   vaultCard: { marginBottom: space.lg },
   trashCard: { marginTop: space.xl },
   count: { color: t.colors.textMuted, minWidth: 20, textAlign: 'right' },
-  menu: { padding: space.sm, width: 36 },
+  tip: { color: t.colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: space.md },
   hint: { color: t.colors.textMuted, marginTop: space.lg, textAlign: 'center', lineHeight: 20 },
   newButton: {
     flexDirection: 'row',
@@ -210,9 +311,11 @@ const useStyles = createStyles((t) => ({
     marginTop: space.lg,
     paddingVertical: space.md,
     borderRadius: t.radius.md,
-    borderWidth: 1,
+    // Sans contours (Couleurs du système) : bouton tonal plein à la place du pointillé.
+    borderWidth: t.outlineWidth ? 1 : 0,
     borderColor: t.colors.accent,
     borderStyle: 'dashed',
+    backgroundColor: t.outlineWidth ? undefined : t.colors.accentSoft,
   },
   newText: { color: t.colors.accent, fontSize: 16, fontWeight: '600' },
 }));

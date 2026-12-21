@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../../ui/Icon';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -6,6 +6,8 @@ import { Chip } from '../../components/Chip';
 import { Fab } from '../../components/Fab';
 import { useIslandInset } from '../../components/IslandTabBar';
 import { NoteList } from '../../components/NoteList';
+import { PageHeader } from '../../components/PageHeader';
+import { noteSelectionActions } from '../../components/noteSelection';
 import { showUndo } from '../../components/UndoBar';
 import { onNotesChanged } from '../../data/changes';
 import { useRepos } from '../../data/RepoProvider';
@@ -32,6 +34,7 @@ export default function HomeScreen() {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [selecting, setSelecting] = useState(false);
   const requestId = useRef(0);
 
   const load = useCallback(async () => {
@@ -63,8 +66,9 @@ export default function HomeScreen() {
 
   const header = (
     <View>
+      <PageHeader title={`Mes notes${t.titleMark ?? ''}`} />
       <View style={styles.searchBox}>
-        <MaterialIcons name="search" size={20} color={t.colors.textMuted} />
+        <Icon name="search" size={20} color={t.colors.textMuted} />
         <TextInput
           value={search}
           onChangeText={setSearch}
@@ -76,7 +80,7 @@ export default function HomeScreen() {
         />
         {!!search && (
           <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityLabel="Effacer la recherche">
-            <MaterialIcons name="close" size={20} color={t.colors.textMuted} />
+            <Icon name="close" size={20} color={t.colors.textMuted} />
           </Pressable>
         )}
       </View>
@@ -108,6 +112,9 @@ export default function HomeScreen() {
     </View>
   );
 
+  // Actions de la sélection (appui long) : corbeille, déplacer vers un dossier.
+  const selection = useMemo(() => noteSelectionActions(repos, folders), [repos, folders]);
+
   return (
     <View style={styles.screen}>
       <NoteList
@@ -116,6 +123,12 @@ export default function HomeScreen() {
         header={header}
         folderNameOf={(id) => folderNames.get(id)}
         bottomInset={islandInset}
+        selection={selection}
+        onSelectionModeChange={setSelecting}
+        onTogglePin={async (n) => {
+          await enqueueWrite(() => repos.notes.setPinned(n.id, !n.pinned));
+          await load();
+        }}
         onTrash={async (n) => {
           await enqueueWrite(() => repos.notes.trash(n.id));
           refreshNoteWidgets();
@@ -133,10 +146,12 @@ export default function HomeScreen() {
               : 'Aucune note pour l’instant.\nAppuyez sur + pour en créer une.'
         }
       />
-      <Fab
-        bottom={islandInset + space.md}
-        onPress={() => router.push({ pathname: '/note/[id]', params: { id: 'new' } })}
-      />
+      {!selecting && (
+        <Fab
+          bottom={islandInset + space.md}
+          onPress={() => router.push({ pathname: '/note/[id]', params: { id: 'new' } })}
+        />
+      )}
     </View>
   );
 }

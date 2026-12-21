@@ -12,6 +12,7 @@ import type { Db } from '../db/types';
 import { noteToWidgetRows, toggleTaskInHtml, type WidgetRow } from '../domain/widgetContent';
 import { createRepos, type Repos } from '../repositories';
 import { Appearance } from 'react-native';
+import { getSystemPalette, type SystemPalette } from '../ui/systemColors';
 import { resolveThemeChoice, themeFor, type Theme } from '../ui/theme';
 
 export const DB_NAME = 'notes.db';
@@ -44,14 +45,26 @@ export interface WidgetNote {
   bgColor: string | null;
 }
 
-export type WidgetState =
-  | { kind: 'unconfigured'; theme: Theme }
-  | { kind: 'missing'; theme: Theme }
-  | { kind: 'note'; theme: Theme; note: WidgetNote };
+/**
+ * Couleurs du widget : celles du système (Material You, comme les widgets Google
+ * voisins) quand le téléphone en fournit, sinon celles du thème de l'app.
+ */
+export interface WidgetLook {
+  theme: Theme;
+  system: SystemPalette | null;
+  dark: boolean;
+}
 
-async function currentTheme(repos: Repos): Promise<Theme> {
+export type WidgetState =
+  | ({ kind: 'unconfigured' } & WidgetLook)
+  | ({ kind: 'missing' } & WidgetLook)
+  | ({ kind: 'note'; note: WidgetNote } & WidgetLook);
+
+async function currentLook(repos: Repos): Promise<WidgetLook> {
   const id = await repos.settings.get(SETTING_THEME);
-  return themeFor(resolveThemeChoice(id), Appearance.getColorScheme() === 'dark');
+  const dark = Appearance.getColorScheme() === 'dark';
+  const system = getSystemPalette();
+  return { theme: themeFor(resolveThemeChoice(id), dark, system), system, dark };
 }
 
 export async function getWidgetNoteId(widgetId: number): Promise<string | null> {
@@ -72,14 +85,14 @@ export async function forgetWidget(widgetId: number): Promise<void> {
 /** Tout ce qu'il faut pour dessiner le widget n° widgetId. */
 export async function loadWidgetState(widgetId: number): Promise<WidgetState> {
   const { repos } = await widgetStore();
-  const theme = await currentTheme(repos);
+  const look = await currentLook(repos);
   const noteId = await repos.settings.get(widgetKey(widgetId));
-  if (!noteId) return { kind: 'unconfigured', theme };
+  if (!noteId) return { kind: 'unconfigured', ...look };
   const note = await repos.notes.getById(noteId);
-  if (!note || note.deletedAt !== null) return { kind: 'missing', theme };
+  if (!note || note.deletedAt !== null) return { kind: 'missing', ...look };
   return {
     kind: 'note',
-    theme,
+    ...look,
     note: { id: note.id, title: note.title, rows: noteToWidgetRows(note.body), bgColor: note.bgColor },
   };
 }

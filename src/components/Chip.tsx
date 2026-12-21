@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { Pressable, Text } from 'react-native';
 import { space } from '../ui/theme';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
@@ -6,7 +6,7 @@ import { createStyles, useTheme } from '../ui/ThemeProvider';
 interface Props {
   label: string;
   selected?: boolean;
-  icon?: keyof typeof MaterialIcons.glyphMap;
+  icon?: keyof typeof Icon.glyphMap;
   onPress?: () => void;
   onRemove?: () => void;
   small?: boolean;
@@ -29,7 +29,7 @@ export function Chip({ label, selected, icon, onPress, onRemove, small }: Props)
       ]}
     >
       {icon && (
-        <MaterialIcons
+        <Icon
           name={icon}
           size={small ? 13 : 16}
           color={selected ? t.colors.accent : t.colors.textMuted}
@@ -43,7 +43,7 @@ export function Chip({ label, selected, icon, onPress, onRemove, small }: Props)
       </Text>
       {onRemove && (
         <Pressable onPress={onRemove} hitSlop={10} accessibilityLabel={`Retirer ${label}`}>
-          <MaterialIcons name="close" size={15} color={t.colors.textMuted} />
+          <Icon name="close" size={15} color={t.colors.textMuted} />
         </Pressable>
       )}
     </Pressable>

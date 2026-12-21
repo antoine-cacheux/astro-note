@@ -206,6 +206,25 @@ describe('ranger une note dans le Coffre et l’en sortir', () => {
     expect(inVault.images.map((i) => i.filePath)).toEqual(['vault-open/photo.jpg']);
   });
 
+  it('épinglage dans le Coffre : en tête de liste, conservé à l’entrée et à la sortie', async () => {
+    const phone = await phoneWithNote();
+    await phone.repos.notes.setPinned(phone.note.id, true);
+    await phone.vault.moveIn(phone.note.id);
+    phone.deps.advance();
+    const other = await phone.vault.create({ title: 'Autre' });
+    let list = await phone.vault.list();
+    expect(list.map((n) => n.id)).toEqual([phone.note.id, other.id]);
+    expect(list[0].pinned).toBe(true);
+
+    await phone.vault.setPinned(phone.note.id, false);
+    list = await phone.vault.list();
+    expect(list.map((n) => n.id)).toEqual([other.id, phone.note.id]);
+
+    await phone.vault.setPinned(phone.note.id, true);
+    await phone.vault.moveOut(phone.note.id, null);
+    expect((await phone.repos.notes.getById(phone.note.id))?.pinned).toBe(true);
+  });
+
   it('images déchiffrées à la demande (Coffre rouvert)', async () => {
     const phone = await phoneWithNote();
     await phone.vault.moveIn(phone.note.id);

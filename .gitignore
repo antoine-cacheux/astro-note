@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Page de l'éditeur compilée (le module généré, src/editor/editorHtml.js, est commité)
+editor-web/dist/

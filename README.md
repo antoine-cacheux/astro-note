@@ -3,24 +3,46 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.9)
+## Fonctionnalités (V1.16)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
 - **Dossiers** : « Sans dossier » et chaque dossier avec son nombre de notes ; ouvrir un
   dossier liste ses notes, et le bouton + y crée directement une note.
 - Créer, modifier, supprimer une note (titre + texte), avec **sauvegarde automatique**.
-- **Glisser pour supprimer** : dans les listes, faire glisser une carte vers la gauche ou la
-  droite fait apparaître une poubelle ; il faut aller jusqu'au bout, puis confirmer.
+- **Sélection par appui long** : un appui long sur une note la coche (case à cocher) ; toucher d'autres notes
+  les ajoute (ou les retire) ; l'îlot en bas permet de les **déplacer** dans un dossier
+  (ou un nouveau dossier) ou de les mettre à la **corbeille**, avec « Annuler ». Même
+  principe dans l'onglet Dossiers pour **renommer** ou **supprimer** des dossiers.
+- **Glisser une carte** dans les listes :
+  - vers la **droite** : **épingle** la note (ou la désépingle), sans confirmation. Les
+    notes épinglées restent en tête de liste, avec une punaise ;
+  - vers la **gauche** : poubelle ; il faut aller jusqu'au bout, puis confirmer.
+- **Animations** : diffusion depuis le point touché sur les cartes et les dossiers, sélection
+  en fondu (fond vert tendre, case qui « saute ») ; dans le menu principal, la bulle de
+  l'onglet actif s'étire vers le nouvel onglet comme un liquide aspiré ; en haut des écrans,
+  le contenu qui défile disparaît dans un fondu opaque.
 - **Corbeille** (Dossiers → Corbeille ; Coffre → icône poubelle pour la corbeille du Coffre) :
   les notes supprimées y restent 30 jours (restaurer, supprimer définitivement, vider), puis
   sont effacées au démarrage suivant. Elles sont incluses dans les sauvegardes. Après une
   suppression, un bandeau « Annuler » permet de la défaire pendant 5 secondes.
 - **Photos allégées** : à l'ajout, une photo est ramenée à 2048 px sur son plus grand côté
   (quelques centaines de Ko au lieu de plusieurs Mo), sans différence visible à l'écran.
-- **Texte mis en forme** : titres (T1–T3), gras, italique, souligné, barré, couleur du texte,
-  surlignage, listes à puces ou numérotées, cases à cocher, citation, annuler/rétablir.
-  La barre de mise en forme apparaît au-dessus du clavier pendant la saisie du texte.
+- **Texte mis en forme** : bouton **Aa** de la barre d'outils, qui ouvre un panneau au-dessus
+  du clavier : titres T1–T4 et Corps, gras, italique, souligné, barré, retrait, listes
+  numérotées, à puces ou à cases, alignement gauche / centre / droite, couleur du texte et
+  surlignage.
+- **Barre d'outils de la note** en îlot flottant (au-dessus du clavier pendant la saisie) :
+  Aa, liste de cases, tableau, galerie, appareil photo, annuler, rétablir, fermer le clavier.
+- **Listes de cases** : la ligne en cours d'édition montre une croix (supprimer l'élément,
+  annulable) et une poignée ⠿ pour la déplacer ; un élément coché descend en bas de la liste,
+  sous une section « Terminés · 3/8 » repliable.
+- **Tableaux** (3 colonnes × 2 lignes au départ), qui défilent seuls horizontalement ; le
+  bouton ⋮ de la cellule en cours insère ou supprime lignes et colonnes, ou le tableau.
+- **Recherche dans une note** (loupe en haut) : résultats surlignés, compteur « 2/7 »,
+  précédent / suivant, sans tenir compte des accents ni des majuscules.
+- **Liens cliquables** : adresses web, e-mails et numéros de téléphone s'ouvrent d'un toucher
+  quand on n'est pas en train d'écrire.
 - **Sauvegarde chiffrée** (Réglages) : export de toutes les notes, dossiers, étiquettes et
   images dans un fichier `.mesnotes` protégé par mot de passe, à enregistrer sur Google
   Drive ou ailleurs via le menu de partage ; import en mode « Fusionner » ou « Tout remplacer ».
@@ -29,9 +51,15 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   moyenne, grande, pleine largeur), agrandir en plein écran, **recadrer**, monter, descendre,
   supprimer.
 - **Style** inspiré d'Android sur Pixel (Material You) : coins très arrondis, contours fins,
-  boutons ronds, menu principal en **îlot flottant** en bas de l'écran.
-- **Thèmes** (Réglages → Apparence) : *Vert* (par défaut ; tons sauge et vert forêt, **clair
-  ou sombre selon le réglage du téléphone**) et *Kawaii* (pastels, formes rondes, petits
+  boutons ronds, menu principal en **îlot flottant** (icônes seules) en bas de l'écran.
+- **Lecture dégagée** : le titre de chaque écran défile avec son contenu. Dans une note, le
+  bloc du haut (boutons, titre, dossier, étiquettes) et la barre d'outils s'effacent quand
+  on fait défiler le texte, et reviennent en haut du texte ou pendant la saisie.
+- **Thèmes** (Réglages → Apparence) : *Gris* (par défaut ; nuances de gris doux, façon Claude,
+  **clair ou sombre selon le réglage du téléphone**), *Couleurs du système* (Android 12 et
+  plus : la palette Material You du téléphone, comme les applis Google ; elle suit le fond
+  d'écran et le style choisis, relue à chaque retour dans l'app, clair ou sombre ; surfaces
+  pleines **sans contours**, comme Android 17) et *Kawaii* (pastels, formes rondes, petits
   cœurs, police Fredoka, embarquée dans l'app sous licence SIL OFL). Couleurs, rayons et
   contours sont des tokens de thème (`src/ui/theme.ts`).
 - **Fond de note** (icône palette) : une couleur parmi 10 teintes douces et/ou une photo
@@ -39,9 +67,11 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   de la note dans les listes.
 - **Widget Android** « Note » (écran d'accueil) : affiche une note choisie, défile à
   l'intérieur, et **coche / décoche les cases** sans ouvrir l'app. Toucher le titre ou un
-  texte ouvre la note. Pour changer de note : appui long sur le widget → « Reconfigurer ».
-  Plusieurs widgets peuvent afficher des notes différentes. Le widget suit le thème de
-  l'app et la couleur de fond de la note.
+  texte ouvre la note (ou le bouton rond avec la flèche). Pour changer de note : appui long
+  sur le widget → « Reconfigurer ». Plusieurs widgets peuvent afficher des notes
+  différentes. Sur Android 12 et plus, le widget prend les **couleurs du système**
+  (Material You, clair ou sombre), comme les widgets Google voisins ; sinon il suit le
+  thème de l'app et la couleur de fond de la note.
 - **Coffre** (onglet Dossiers, en tête) : notes **chiffrées** sur le téléphone, protégées par un
   code propre au Coffre (6 caractères minimum), ou par l'**empreinte** une fois activée.
   On y range une note (ou on l'en sort) depuis le choix du dossier de la note. Le Coffre se
@@ -147,9 +177,27 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## Icône
 
-L'icône (une note entourée d'un anneau doré, sur un ciel étoilé) est dessinée par
-`scripts/generate-icons.mjs`, sans dépendance : `node scripts/generate-icons.mjs`
-régénère `assets/icon.png`, les trois calques de l'icône adaptative Android et le favicon.
+L'icône (une fiche droite entourée d'un anneau épais, en blanc sur un léger dégradé bleu →
+violet, sans petits détails pour rester lisible en petit) est dans `assets/` : `icon.png` et les trois
+calques de l'icône adaptative Android (premier plan, fond, monochrome). Avec « Icônes à
+thème » activé sur le téléphone, Android colore la version monochrome aux couleurs du
+système. Elle est dessinée par `scripts/draw-app-icon.py` (Pillow).
+
+## Icônes
+
+Les icônes sont celles de **Material Symbols Rounded** (Google, licence Apache 2.0), en
+contour ou pleines (`src/ui/Icon.tsx`). La police est réduite aux icônes utilisées : après
+avoir utilisé un nouveau nom d'icône, la régénérer (instructions en tête de
+`scripts/build-icons.py`).
+
+## Éditeur de texte
+
+La page web de l'éditeur est compilée depuis `editor-web/` (TenTap + extensions Tiptap
+tableaux et alignement, et le pont « astro » : recherche, listes de cases, liens) :
+
+```bash
+npm run editor:build   # régénère src/editor/editorHtml.js (à commiter)
+```
 
 ## Tests et qualité
 
@@ -225,7 +273,7 @@ La logique métier ne dépend que d'une petite interface `Db` : le même code to
 | Table         | Colonnes principales |
 |---------------|----------------------|
 | `folders`     | `id`, `name` (unique, sans casse), `created_at` |
-| `notes`       | `id`, `title`, `body` (HTML, images incluses par chemin relatif `images/…`), `body_text` (texte brut), `search_text` (titre + texte normalisés), `folder_id` → folders (SET NULL), `bg_color`, `bg_image`, `created_at`, `updated_at` |
+| `notes`       | `id`, `title`, `body` (HTML, images incluses par chemin relatif `images/…`), `body_text` (texte brut), `search_text` (titre + texte normalisés), `folder_id` → folders (SET NULL), `bg_color`, `bg_image`, `deleted_at` (corbeille), `pinned` (0/1, V1.13), `created_at`, `updated_at` |
 | `tags`        | `id`, `name` (unique, sans casse) |
 | `note_tags`   | `note_id` → notes (CASCADE), `tag_id` → tags (CASCADE) |
 | `note_images` | `id`, `note_id` → notes (CASCADE), `file_path` (relatif), `width`, `height`, `position` — index des images du texte, recalculé à chaque enregistrement (vignette, nettoyage des fichiers) |

@@ -57,6 +57,8 @@ export interface VaultPayload {
   bgImage: string | null;
   createdAt: number;
   updatedAt: number;
+  /** Épinglée en tête de liste (absent des notes antérieures à la V1.13). */
+  pinned?: boolean;
 }
 
 const SAFE_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9]{1,5}$/;
@@ -181,6 +183,7 @@ export function createVaultRepo(
       bgColor: p.bgColor,
       bgImage: p.bgImage,
       deletedAt,
+      pinned: p.pinned === true,
     };
   }
 
@@ -217,7 +220,9 @@ export function createVaultRepo(
       .sort((a, b) =>
         query.trash
           ? (b.deletedAt ?? 0) - (a.deletedAt ?? 0) || a.id.localeCompare(b.id)
-          : b.p.updatedAt - a.p.updatedAt || a.id.localeCompare(b.id),
+          : Number(b.p.pinned === true) - Number(a.p.pinned === true) ||
+            b.p.updatedAt - a.p.updatedAt ||
+            a.id.localeCompare(b.id),
       );
     return items.map(({ id, p, deletedAt, text }) => {
       const images = extractImagePaths(p.body, OPEN_DIR);
@@ -233,6 +238,7 @@ export function createVaultRepo(
         bgColor: p.bgColor,
         bgImage: p.bgImage,
         deletedAt,
+        pinned: p.pinned === true,
       };
     });
   }
@@ -275,6 +281,13 @@ export function createVaultRepo(
     };
     await writePayload(id, next);
     return toNote(id, next);
+  }
+
+  /** Épingle ou désépingle une note (sans changer sa date de modification). */
+  async function setPinned(id: string, pinned: boolean): Promise<void> {
+    const current = await readPayload(id);
+    if (!current) return;
+    await writePayload(id, { ...current, pinned });
   }
 
   /** Supprime la note ; renvoie les fichiers à effacer (chiffrés et déchiffrés). */
@@ -420,6 +433,7 @@ export function createVaultRepo(
       bgImage: note.bgImage && present.has(note.bgImage) ? openPath(fileName(note.bgImage)) : null,
       createdAt: note.createdAt,
       updatedAt: note.updatedAt,
+      ...(note.pinned ? { pinned: true } : {}),
     };
     await db.transaction(async () => {
       await writePayload(noteId, payload, true);
@@ -454,6 +468,7 @@ export function createVaultRepo(
         bgImage: p.bgImage && present.has(p.bgImage) ? `images/${fileName(p.bgImage)}` : null,
         createdAt: p.createdAt,
         updatedAt: p.updatedAt,
+        pinned: p.pinned === true,
       });
       for (const name of p.tags) {
         const tag = await tags.getOrCreate(name);
@@ -482,6 +497,7 @@ export function createVaultRepo(
     getById,
     create,
     update,
+    setPinned,
     remove,
     isEmpty,
     addTag,

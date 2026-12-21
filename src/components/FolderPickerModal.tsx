@@ -1,4 +1,4 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Icon from '../ui/Icon';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Folder } from '../domain/models';
@@ -8,7 +8,8 @@ import { createStyles, useTheme } from '../ui/ThemeProvider';
 interface Props {
   visible: boolean;
   folders: Folder[];
-  selectedId: string | null;
+  /** Dossier actuel (coché) ; absent : aucun (plusieurs notes). */
+  selectedId?: string | null;
   /** La note est dans le Coffre. */
   vaultSelected?: boolean;
   /** Ranger la note dans le Coffre (absent : pas de ligne « Coffre »). */
@@ -35,7 +36,7 @@ export function FolderPickerModal({
   const row = (
     key: string,
     label: string,
-    icon: keyof typeof MaterialIcons.glyphMap,
+    icon: keyof typeof Icon.glyphMap,
     selected: boolean,
     onPress: () => void,
     accent = false,
@@ -45,11 +46,11 @@ export function FolderPickerModal({
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.colors.chipBg }]}
     >
-      <MaterialIcons name={icon} size={22} color={accent ? t.colors.accent : t.colors.textMuted} />
+      <Icon name={icon} size={22} color={accent ? t.colors.accent : t.colors.textMuted} />
       <Text style={[styles.rowLabel, accent && { color: t.colors.accent }]} numberOfLines={1}>
         {label}
       </Text>
-      {selected && <MaterialIcons name="check" size={22} color={t.colors.accent} />}
+      {selected && <Icon name="check" size={22} color={t.colors.accent} />}
     </Pressable>
   );
 
