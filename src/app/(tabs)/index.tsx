@@ -6,6 +6,7 @@ import { Chip } from '../../components/Chip';
 import { Fab } from '../../components/Fab';
 import { useIslandInset } from '../../components/IslandTabBar';
 import { NoteList } from '../../components/NoteList';
+import { PageHeader } from '../../components/PageHeader';
 import { noteSelectionActions } from '../../components/noteSelection';
 import { showUndo } from '../../components/UndoBar';
 import { onNotesChanged } from '../../data/changes';
@@ -65,6 +66,7 @@ export default function HomeScreen() {
 
   const header = (
     <View>
+      <PageHeader title={`Mes notes${t.titleMark ?? ''}`} />
       <View style={styles.searchBox}>
         <Icon name="search" size={20} color={t.colors.textMuted} />
         <TextInput

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useIslandInset } from '../../components/IslandTabBar';
 import { NameDialog } from '../../components/NameDialog';
+import { PageHeader } from '../../components/PageHeader';
 import { SelectionBar } from '../../components/SelectionBar';
 import { useRepos, useVault } from '../../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
@@ -117,6 +118,7 @@ export default function FoldersScreen() {
   return (
     <>
       <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: islandInset + space.xl }]}>
+        <PageHeader title="Dossiers" />
         <View style={[styles.card, styles.vaultCard]}>
           <Row
             icon="lock"
@@ -222,7 +224,7 @@ function Row(props: {
   count?: number;
   onPress: () => void;
   onLongPress?: () => void;
-  /** Mode sélection : case ronde, cochée si `selected`. */
+  /** Mode sélection : case à cocher, cochée si `selected`. */
   selectionMode?: boolean;
   selected?: boolean;
 }) {
@@ -252,7 +254,7 @@ function Row(props: {
       <View style={styles.menu}>
         {props.selectionMode && props.onLongPress && (
           <Icon
-            name={props.selected ? 'check-circle' : 'radio-button-unchecked'}
+            name={props.selected ? 'check-box' : 'check-box-outline-blank'}
             filled={props.selected}
             size={24}
             color={props.selected ? t.colors.accent : t.colors.textMuted}
@@ -265,7 +267,7 @@ function Row(props: {
 
 const useStyles = createStyles((t) => ({
   screen: { flex: 1 }, // fond transparent : le décor du thème apparaît derrière
-  content: { padding: space.lg, paddingBottom: space.xl * 2 },
+  content: { padding: space.lg, paddingTop: 0, paddingBottom: space.xl * 2 },
   card: {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Astro Note",
     "slug": "notes-app",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -19,7 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.astronote.app",
-      "versionCode": 21
+      "versionCode": 22
     },
     "plugins": [
       [

@@ -16,7 +16,7 @@ interface Props {
   onPress: () => void;
   /** Appui long (sélection). */
   onLongPress?: () => void;
-  /** Mode sélection : la carte montre une case ronde, cochée si `selected`. */
+  /** Mode sélection : la carte montre une case à cocher, cochée si `selected`. */
   selectionMode?: boolean;
   selected?: boolean;
 }
@@ -84,7 +84,7 @@ export function NoteCard({ note, folderName, dateText, onPress, onLongPress, sel
       {selectionMode && (
         <View style={styles.check} pointerEvents="none">
           <Icon
-            name={selected ? 'check-circle' : 'radio-button-unchecked'}
+            name={selected ? 'check-box' : 'check-box-outline-blank'}
             filled={selected}
             size={26}
             color={selected ? t.colors.accent : mutedIcon}

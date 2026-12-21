@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { PageHeader } from '../../components/PageHeader';
 import { PasswordDialog } from '../../components/PasswordDialog';
 import { ProgressModal } from '../../components/ProgressModal';
 import { useIslandInset } from '../../components/IslandTabBar';
@@ -379,6 +380,7 @@ Ce téléphone contient actuellement ${plural(localNotes, 'note')}` +
   return (
     <>
       <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: islandInset + space.xl }]}>
+        <PageHeader title="Réglages" />
         <Section title="Apparence">
           <ThemePicker />
         </Section>
@@ -532,7 +534,7 @@ function Row(props: {
 
 const useStyles = createStyles((t) => ({
   screen: { flex: 1 }, // fond transparent : le décor du thème apparaît derrière
-  content: { padding: space.lg, paddingBottom: space.xl * 2 },
+  content: { padding: space.lg, paddingTop: 0, paddingBottom: space.xl * 2 },
   section: { marginBottom: space.xl },
   sectionTitle: {
     fontSize: 13,

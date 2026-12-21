@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { RoundIconButton } from '../../components/RoundIconButton';
 import { openFolderMenu } from '../../components/folderActions';
 import { NameDialog } from '../../components/NameDialog';
 import { NoteList } from '../../components/NoteList';
+import { PageHeader } from '../../components/PageHeader';
 import { noteSelectionActions } from '../../components/noteSelection';
 import { showUndo } from '../../components/UndoBar';
 import { onNotesChanged } from '../../data/changes';
@@ -62,32 +63,34 @@ export default function FolderScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen
-        options={{
-          title: unfiled ? 'Sans dossier' : (folder?.name ?? ''),
-          headerRight: folder
-            ? () => (
-                <RoundIconButton
-                  icon="edit"
-                  accessibilityLabel="Renommer ou supprimer le dossier"
-                  onPress={() =>
-                    openFolderMenu(folder, {
-                      onRename: () => setRenaming(true),
-                      onDelete: async () => {
-                        await enqueueWrite(() => repos.folders.remove(folder.id));
-                        router.back();
-                      },
-                    })
-                  }
-                />
-              )
-            : undefined,
-        }}
-      />
       <NoteList
         notes={notes}
         loaded={loaded}
-        header={<View style={{ height: space.sm }} />}
+        header={
+          <View style={{ marginBottom: space.sm }}>
+            <PageHeader
+              title={unfiled ? 'Sans dossier' : (folder?.name ?? '')}
+              back
+              right={
+                folder && (
+                  <RoundIconButton
+                    icon="edit"
+                    accessibilityLabel="Renommer ou supprimer le dossier"
+                    onPress={() =>
+                      openFolderMenu(folder, {
+                        onRename: () => setRenaming(true),
+                        onDelete: async () => {
+                          await enqueueWrite(() => repos.folders.remove(folder.id));
+                          router.back();
+                        },
+                      })
+                    }
+                  />
+                )
+              }
+            />
+          </View>
+        }
         bottomInset={insets.bottom}
         selection={selection}
         onSelectionModeChange={setSelecting}
@@ -100,7 +103,9 @@ export default function FolderScreen() {
           });
           await load();
         }}
-        emptyText={unfiled ? 'Toutes vos notes sont rangées.' : 'Ce dossier est vide.\nAppuyez sur + pour y créer une note.'}
+        emptyText={
+          unfiled ? 'Toutes vos notes sont rangées.' : 'Ce dossier est vide.\nAppuyez sur + pour y créer une note.'
+        }
       />
       {!selecting && (
         <Fab

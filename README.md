@@ -3,14 +3,14 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.11)
+## Fonctionnalités (V1.12)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
 - **Dossiers** : « Sans dossier » et chaque dossier avec son nombre de notes ; ouvrir un
   dossier liste ses notes, et le bouton + y crée directement une note.
 - Créer, modifier, supprimer une note (titre + texte), avec **sauvegarde automatique**.
-- **Sélection par appui long** : un appui long sur une note la coche ; toucher d'autres notes
+- **Sélection par appui long** : un appui long sur une note la coche (case à cocher) ; toucher d'autres notes
   les ajoute (ou les retire) ; l'îlot en bas permet de les **déplacer** dans un dossier
   (ou un nouveau dossier) ou de les mettre à la **corbeille**, avec « Annuler ». Même
   principe dans l'onglet Dossiers pour **renommer** ou **supprimer** des dossiers.
@@ -45,7 +45,10 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   moyenne, grande, pleine largeur), agrandir en plein écran, **recadrer**, monter, descendre,
   supprimer.
 - **Style** inspiré d'Android sur Pixel (Material You) : coins très arrondis, contours fins,
-  boutons ronds, menu principal en **îlot flottant** en bas de l'écran.
+  boutons ronds, menu principal en **îlot flottant** (icônes seules) en bas de l'écran.
+- **Lecture dégagée** : le titre de chaque écran défile avec son contenu. Dans une note, le
+  bloc du haut (boutons, titre, dossier, étiquettes) et la barre d'outils s'effacent quand
+  on fait défiler le texte, et reviennent en haut du texte ou pendant la saisie.
 - **Thèmes** (Réglages → Apparence) : *Vert* (par défaut ; tons sauge et vert forêt, **clair
   ou sombre selon le réglage du téléphone**) et *Kawaii* (pastels, formes rondes, petits
   cœurs, police Fredoka, embarquée dans l'app sous licence SIL OFL). Couleurs, rayons et

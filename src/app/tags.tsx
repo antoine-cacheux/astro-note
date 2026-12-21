@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PageHeader } from '../components/PageHeader';
 import { NameDialog } from '../components/NameDialog';
 import { useRepos } from '../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../data/writeQueue';
@@ -58,8 +59,9 @@ export default function TagsScreen() {
     <>
       <ScrollView
         style={styles.screen}
-        contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + space.xl }}
+        contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: insets.bottom + space.xl }}
       >
+        <PageHeader title="Étiquettes" back />
         <View style={styles.card}>
           {loaded && tags.length === 0 && (
             <Text style={styles.empty}>

@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Tabs } from 'expo-router';
 import { space } from '../ui/theme';
@@ -8,7 +8,7 @@ import { createStyles, useTheme } from '../ui/ThemeProvider';
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 /** Hauteur de l'îlot et écart avec le bas de l'écran. */
-const ITEM_HEIGHT = 58;
+const ITEM_HEIGHT = 52;
 const ISLAND_HEIGHT = ITEM_HEIGHT + 2 * 5;
 const ISLAND_GAP = space.md;
 
@@ -47,10 +47,7 @@ export function IslandTabBar({ state, descriptors, navigateToTab, insets }: TabB
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
             >
-              {options.tabBarIcon?.({ focused, color, size: 24 })}
-              <Text style={[styles.label, { color }]} numberOfLines={1}>
-                {label}
-              </Text>
+              {options.tabBarIcon?.({ focused, color, size: 26 })}
             </Pressable>
           );
         })}
@@ -73,17 +70,14 @@ const useStyles = createStyles((t) => ({
     borderColor: t.colors.outline,
     boxShadow: t.floatShadow,
   },
-  // Icône au-dessus, texte en dessous.
+  // Icônes seules (le nom de l'onglet reste lu par le lecteur d'écran).
   item: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
     height: ITEM_HEIGHT,
-    minWidth: 84,
-    paddingHorizontal: space.md,
+    width: 72,
     borderRadius: ITEM_HEIGHT / 2,
   },
   active: { backgroundColor: t.colors.accent },
   pressed: { backgroundColor: t.colors.chipBg },
-  label: { fontSize: 12, fontWeight: '600' },
 }));

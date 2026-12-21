@@ -4,13 +4,13 @@ export const ASTRO_EDITOR_CSS = `
      la croix à droite de la ligne en cours d'édition. */
   .ProseMirror ul[data-type="taskList"] { padding-left: 24px; }
   .ProseMirror ul[data-type="taskList"] ul[data-type="taskList"] { padding-left: 24px; }
-  .ProseMirror ul[data-type="taskList"] > li { position: relative; }
+  .ProseMirror ul[data-type="taskList"] > li { position: relative; padding: 5px 0; }
   .ProseMirror li.astro-active-item { padding-right: 44px; }
-  .astro-item-tools { position: absolute; right: -10px; top: -12px; display: flex; z-index: 2; }
+  .astro-item-tools { position: absolute; right: -10px; top: -7px; display: flex; z-index: 2; }
   .astro-tool { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center;
     font-size: 18px; color: var(--muted); user-select: none; -webkit-user-select: none; cursor: pointer;
     -webkit-tap-highlight-color: transparent; }
-  .astro-drag { position: absolute; left: -38px; top: -8px; width: 38px; height: 40px; touch-action: none;
+  .astro-drag { position: absolute; left: -38px; top: 0; width: 38px; height: 34px; touch-action: none;
     font-size: 18px; opacity: 0.7; cursor: grab; z-index: 2; }
   .astro-drag-ghost { box-sizing: border-box; position: fixed; z-index: 10; pointer-events: none; padding: 6px 12px 6px 32px;
     background: var(--surface, #fff); color: var(--text); border-radius: 12px; opacity: 0.95;
