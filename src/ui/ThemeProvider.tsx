@@ -1,57 +1,53 @@
-import { Exo2_400Regular } from '@expo-google-fonts/exo-2/400Regular';
-import { Exo2_600SemiBold } from '@expo-google-fonts/exo-2/600SemiBold';
 import { Fredoka_400Regular } from '@expo-google-fonts/fredoka/400Regular';
 import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
-import { Oxanium_700Bold } from '@expo-google-fonts/oxanium/700Bold';
-import { PressStart2P_400Regular } from '@expo-google-fonts/press-start-2p/400Regular';
-import { VT323_400Regular } from '@expo-google-fonts/vt323/400Regular';
 import { useFonts } from 'expo-font';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 import { useRepos } from '../data/RepoProvider';
 import { enqueueWrite } from '../data/writeQueue';
-import { applyThemeFonts, DEFAULT_THEME, resolveThemeId, THEMES, type Theme, type ThemeId } from './theme';
+import { applyThemeFonts, DEFAULT_THEME, resolveThemeChoice, themeFor, type Theme, type ThemeChoice, type ThemeId } from './theme';
 
 export const SETTING_THEME = 'theme';
 
-const ThemeContext = createContext<{ theme: Theme; setThemeId: (id: ThemeId) => void } | null>(null);
+const ThemeContext = createContext<{ theme: Theme; setChoice: (choice: ThemeChoice) => void } | null>(null);
 
 /**
- * Fournit le thème choisi (enregistré dans les réglages de la base).
+ * Fournit le thème choisi (enregistré dans les réglages de la base), en version
+ * claire ou sombre selon le réglage du téléphone.
  * Rien n'est affiché tant que le thème et les polices ne sont pas prêts,
  * pour éviter un flash du mauvais thème au démarrage.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const repos = useRepos();
-  const [themeId, setId] = useState<ThemeId | null>(null);
-  const [fontsLoaded, fontError] = useFonts({
-    Fredoka_400Regular,
-    Fredoka_600SemiBold,
-    Exo2_400Regular,
-    Exo2_600SemiBold,
-    Oxanium_700Bold,
-    PressStart2P_400Regular,
-    VT323_400Regular,
-  });
+  const [choice, setChoiceState] = useState<ThemeChoice | null>(null);
+  const systemDark = useColorScheme() === 'dark';
+  const [fontsLoaded, fontError] = useFonts({ Fredoka_400Regular, Fredoka_600SemiBold });
 
   useEffect(() => {
     repos.settings
       .get(SETTING_THEME)
-      .then((value) => setId(resolveThemeId(value)))
-      .catch(() => setId(DEFAULT_THEME));
+      .then((value) => {
+        const resolved = resolveThemeChoice(value);
+        setChoiceState(resolved);
+        // Thème retiré (Côté obscur, Pixel…) : le thème par défaut est enregistré à sa place.
+        if (value !== null && value !== resolved) {
+          enqueueWrite(() => repos.settings.set(SETTING_THEME, resolved)).catch((e) => console.error('Thème', e));
+        }
+      })
+      .catch(() => setChoiceState(DEFAULT_THEME));
   }, [repos]);
 
-  const setThemeId = useCallback(
-    (id: ThemeId) => {
-      setId(id);
-      enqueueWrite(() => repos.settings.set(SETTING_THEME, id)).catch((e) => console.error('Thème', e));
+  const setChoice = useCallback(
+    (next: ThemeChoice) => {
+      setChoiceState(next);
+      enqueueWrite(() => repos.settings.set(SETTING_THEME, next)).catch((e) => console.error('Thème', e));
     },
     [repos],
   );
 
   const value = useMemo(
-    () => (themeId ? { theme: THEMES[themeId], setThemeId } : null),
-    [themeId, setThemeId],
+    () => (choice ? { theme: themeFor(choice, systemDark), setChoice } : null),
+    [choice, systemDark, setChoice],
   );
 
   if (fontError) console.warn('Polices du thème indisponibles', fontError);
@@ -69,8 +65,8 @@ export function useTheme(): Theme {
   return useThemeContext().theme;
 }
 
-export function useSetTheme(): (id: ThemeId) => void {
-  return useThemeContext().setThemeId;
+export function useSetTheme(): (choice: ThemeChoice) => void {
+  return useThemeContext().setChoice;
 }
 
 /**

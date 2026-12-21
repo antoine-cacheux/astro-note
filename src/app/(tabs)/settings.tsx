@@ -5,6 +5,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { PasswordDialog } from '../../components/PasswordDialog';
 import { ProgressModal } from '../../components/ProgressModal';
+import { useIslandInset } from '../../components/IslandTabBar';
 import { ThemePicker } from '../../components/ThemePicker';
 import { VaultCodeDialog } from '../../components/VaultCodeDialog';
 import { VaultUnlockModal } from '../../components/VaultUnlockModal';
@@ -84,6 +85,7 @@ export default function SettingsScreen() {
   const vaultOpen = useVaultOpen();
   const db = useDb();
   const router = useRouter();
+  const islandInset = useIslandInset();
   const [vaultState, setVaultState] = useState<{ record: VaultKeyRecord | null; count: number; biometric: boolean }>({
     record: null,
     count: 0,
@@ -376,7 +378,7 @@ Ce téléphone contient actuellement ${plural(localNotes, 'note')}` +
 
   return (
     <>
-      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: islandInset + space.xl }]}>
         <Section title="Apparence">
           <ThemePicker />
         </Section>
@@ -543,8 +545,8 @@ const useStyles = createStyles((t) => ({
   card: {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
-    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
-    borderColor: t.colors.border,
+    borderWidth: t.outlineWidth,
+    borderColor: t.colors.outline,
     overflow: 'hidden',
   },
   status: {

@@ -11,7 +11,8 @@ import { migrate } from '../db/migrations';
 import type { Db } from '../db/types';
 import { noteToWidgetRows, toggleTaskInHtml, type WidgetRow } from '../domain/widgetContent';
 import { createRepos, type Repos } from '../repositories';
-import { DEFAULT_THEME, isThemeId, THEMES, type Theme } from '../ui/theme';
+import { Appearance } from 'react-native';
+import { resolveThemeChoice, themeFor, type Theme } from '../ui/theme';
 
 export const DB_NAME = 'notes.db';
 export const NOTE_WIDGET = 'Note';
@@ -50,7 +51,7 @@ export type WidgetState =
 
 async function currentTheme(repos: Repos): Promise<Theme> {
   const id = await repos.settings.get(SETTING_THEME);
-  return THEMES[isThemeId(id) ? id : DEFAULT_THEME];
+  return themeFor(resolveThemeChoice(id), Appearance.getColorScheme() === 'dark');
 }
 
 export async function getWidgetNoteId(widgetId: number): Promise<string | null> {

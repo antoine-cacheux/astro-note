@@ -1,8 +1,9 @@
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, Text, View } from 'react-native';
+import { Alert, FlatList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NoteCard } from '../components/NoteCard';
+import { RoundIconButton } from '../components/RoundIconButton';
 import { ThemeIcon } from '../components/ThemeIcon';
 import { VaultAccessScreen } from '../components/VaultAccess';
 import { useRepos, useVault } from '../data/RepoProvider';
@@ -127,9 +128,9 @@ function TrashList({ inVault }: { inVault: boolean }) {
           headerRight:
             notes.length > 0
               ? () => (
-                  <Pressable onPress={confirmEmpty} hitSlop={10} accessibilityLabel="Vider la corbeille">
-                    <ThemeIcon name="trash" size={26} color={t.colors.danger} />
-                  </Pressable>
+                  <RoundIconButton onPress={confirmEmpty} accessibilityLabel="Vider la corbeille">
+                    <ThemeIcon name="trash" size={22} color={t.colors.danger} />
+                  </RoundIconButton>
                 )
               : undefined,
         }}

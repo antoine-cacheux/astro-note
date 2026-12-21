@@ -25,7 +25,7 @@ export function ProgressModal({ label, progress }: { label: string | null; progr
 
 const useStyles = createStyles((t) => ({
   backdrop: { flex: 1, backgroundColor: t.colors.overlay, justifyContent: 'center', padding: space.xl },
-  card: { backgroundColor: t.colors.surface, borderRadius: t.radius.lg, padding: space.xl, alignItems: 'center', gap: space.md },
+  card: { backgroundColor: t.colors.surface, borderRadius: t.radius.lg, borderWidth: t.outlineWidth, borderColor: t.colors.outline, padding: space.xl, alignItems: 'center', gap: space.md },
   label: { fontSize: 16, color: t.colors.text, textAlign: 'center' },
   track: { alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: t.colors.chipBg, overflow: 'hidden' },
   fill: { height: 6, backgroundColor: t.colors.accent },

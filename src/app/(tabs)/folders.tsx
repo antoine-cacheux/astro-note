@@ -1,10 +1,11 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { ThemeIcon } from '../../components/ThemeIcon';
-import type { ThemeIconName } from '../../ui/iconArt';
+import type { ThemeIconName } from '../../components/ThemeIcon';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { openFolderMenu } from '../../components/folderActions';
+import { useIslandInset } from '../../components/IslandTabBar';
 import { NameDialog } from '../../components/NameDialog';
 import { useRepos, useVault } from '../../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
@@ -21,6 +22,7 @@ export default function FoldersScreen() {
   const repos = useRepos();
   const vault = useVault();
   const router = useRouter();
+  const islandInset = useIslandInset();
   const [vaultCount, setVaultCount] = useState<number | null>(null);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [unfiled, setUnfiled] = useState(0);
@@ -59,7 +61,7 @@ export default function FoldersScreen() {
 
   return (
     <>
-      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: islandInset + space.xl }]}>
         <View style={[styles.card, styles.vaultCard]}>
           <Row
             icon="lock"
@@ -177,8 +179,8 @@ const useStyles = createStyles((t) => ({
   card: {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
-    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
-    borderColor: t.colors.border,
+    borderWidth: t.outlineWidth,
+    borderColor: t.colors.outline,
     overflow: 'hidden',
   },
   row: {

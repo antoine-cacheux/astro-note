@@ -119,14 +119,14 @@ function Content({ mode, title, text, confirmLabel, error, onSubmit, onClose }: 
 
 const useStyles = createStyles((t) => ({
   backdrop: { flex: 1, backgroundColor: t.colors.overlay, justifyContent: 'center', padding: space.xl },
-  card: { backgroundColor: t.colors.surface, borderRadius: t.radius.lg, padding: space.lg, gap: space.md },
+  card: { backgroundColor: t.colors.surface, borderRadius: t.radius.lg, borderWidth: t.outlineWidth, borderColor: t.colors.outline, padding: space.lg, gap: space.md },
   title: { fontSize: 18, fontWeight: '600', color: t.colors.text },
   text: { color: t.colors.textMuted, lineHeight: 20 },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: t.colors.border,
+    borderWidth: t.outlineWidth,
+    borderColor: t.colors.outline,
     borderRadius: t.radius.sm,
     paddingRight: space.md,
   },
