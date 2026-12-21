@@ -3,7 +3,7 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.9)
+## Fonctionnalités (V1.10)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
@@ -18,9 +18,21 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   suppression, un bandeau « Annuler » permet de la défaire pendant 5 secondes.
 - **Photos allégées** : à l'ajout, une photo est ramenée à 2048 px sur son plus grand côté
   (quelques centaines de Ko au lieu de plusieurs Mo), sans différence visible à l'écran.
-- **Texte mis en forme** : titres (T1–T3), gras, italique, souligné, barré, couleur du texte,
-  surlignage, listes à puces ou numérotées, cases à cocher, citation, annuler/rétablir.
-  La barre de mise en forme apparaît au-dessus du clavier pendant la saisie du texte.
+- **Texte mis en forme** : bouton **Aa** de la barre d'outils, qui ouvre un panneau au-dessus
+  du clavier : titres T1–T4 et Corps, gras, italique, souligné, barré, retrait, listes
+  numérotées, à puces ou à cases, alignement gauche / centre / droite, couleur du texte et
+  surlignage.
+- **Barre d'outils de la note** en îlot flottant (au-dessus du clavier pendant la saisie) :
+  Aa, liste de cases, tableau, galerie, appareil photo, annuler, rétablir, fermer le clavier.
+- **Listes de cases** : la ligne en cours d'édition montre une croix (supprimer l'élément,
+  annulable) et une poignée ⠿ pour la déplacer ; un élément coché descend en bas de la liste,
+  sous une section « Terminés · 3/8 » repliable.
+- **Tableaux** (3 colonnes × 2 lignes au départ), qui défilent seuls horizontalement ; le
+  bouton ⋮ de la cellule en cours insère ou supprime lignes et colonnes, ou le tableau.
+- **Recherche dans une note** (loupe en haut) : résultats surlignés, compteur « 2/7 »,
+  précédent / suivant, sans tenir compte des accents ni des majuscules.
+- **Liens cliquables** : adresses web, e-mails et numéros de téléphone s'ouvrent d'un toucher
+  quand on n'est pas en train d'écrire.
 - **Sauvegarde chiffrée** (Réglages) : export de toutes les notes, dossiers, étiquettes et
   images dans un fichier `.mesnotes` protégé par mot de passe, à enregistrer sur Google
   Drive ou ailleurs via le menu de partage ; import en mode « Fusionner » ou « Tout remplacer ».
@@ -147,9 +159,18 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## Icône
 
-L'icône (une note entourée d'un anneau doré, sur un ciel étoilé) est dessinée par
-`scripts/generate-icons.mjs`, sans dépendance : `node scripts/generate-icons.mjs`
-régénère `assets/icon.png`, les trois calques de l'icône adaptative Android et le favicon.
+L'icône (une note inclinée entourée d'un anneau, vert forêt sur fond clair) est dans
+`assets/` : `icon.png` et les trois calques de l'icône adaptative Android (premier plan,
+fond, monochrome pour les icônes à thème d'Android).
+
+## Éditeur de texte
+
+La page web de l'éditeur est compilée depuis `editor-web/` (TenTap + extensions Tiptap
+tableaux et alignement, et le pont « astro » : recherche, listes de cases, liens) :
+
+```bash
+npm run editor:build   # régénère src/editor/editorHtml.js (à commiter)
+```
 
 ## Tests et qualité
 
