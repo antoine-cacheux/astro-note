@@ -907,6 +907,6 @@ const useStyles = createStyles((t) => ({
   editor: { flex: 1 },
   preview: { paddingHorizontal: 16, paddingTop: 4, overflow: 'hidden' },
   previewText: { fontSize: 16, lineHeight: 24 },
-  toolbar: { paddingTop: space.sm },
+  toolbar: { paddingTop: space.sm, flexGrow: 0, flexShrink: 0 },
   updated: { alignSelf: 'center', fontSize: 12 },
 }));

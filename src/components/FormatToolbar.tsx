@@ -176,7 +176,13 @@ function Swatches({
   const t = useTheme();
   const styles = useStyles();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={styles.swatches}>
+    <ScrollView
+      horizontal
+      style={styles.noGrow}
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="always"
+      contentContainerStyle={styles.swatches}
+    >
       {colors.map((c) => {
         const selected = c.value ? current?.toLowerCase() === c.value.toLowerCase() : !current;
         return (
@@ -223,6 +229,7 @@ export function NoteToolbar({ editor, editing, busy, onInsertImage }: ToolbarPro
       <View style={styles.island}>
         <ScrollView
           horizontal
+          style={styles.noGrow}
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="always"
           contentContainerStyle={styles.islandRow}
@@ -272,8 +279,13 @@ export function NoteToolbar({ editor, editing, busy, onInsertImage }: ToolbarPro
 }
 
 const useStyles = createStyles((t) => ({
-  wrap: { alignItems: 'center', paddingHorizontal: space.md, gap: space.sm },
+  wrap: { alignItems: 'center', paddingHorizontal: space.md, gap: space.sm, flexGrow: 0, flexShrink: 0 },
+  /** Une ScrollView horizontale s'étire par défaut en hauteur (flexGrow: 1) : on l'en empêche. */
+  noGrow: { flexGrow: 0, flexShrink: 0 },
   island: {
+    // Hauteur fixe : un bouton de 48 dp, une petite marge et le contour.
+    height: TOUCH_TARGET + 4 + 2 * t.outlineWidth,
+    justifyContent: 'center',
     maxWidth: '100%',
     borderRadius: t.radius.pill,
     borderWidth: t.outlineWidth,
@@ -282,7 +294,7 @@ const useStyles = createStyles((t) => ({
     boxShadow: t.floatShadow,
     overflow: 'hidden',
   },
-  islandRow: { alignItems: 'center', paddingHorizontal: space.xs, paddingVertical: 2, gap: 2 },
+  islandRow: { alignItems: 'center', paddingHorizontal: space.xs, gap: 2 },
   panel: {
     alignSelf: 'stretch',
     borderRadius: t.radius.lg,
