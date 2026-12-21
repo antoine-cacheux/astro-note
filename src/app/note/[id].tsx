@@ -32,6 +32,7 @@ import { ImageActionsSheet, type ImageAction } from '../../components/ImageActio
 import { ImageCropper } from '../../components/ImageCropper';
 import { ImageViewer } from '../../components/ImageViewer';
 import { NameDialog } from '../../components/NameDialog';
+import { RoundIconButton } from '../../components/RoundIconButton';
 import { showUndo } from '../../components/UndoBar';
 import { VaultAccessScreen } from '../../components/VaultAccess';
 import { VaultUnlockModal } from '../../components/VaultUnlockModal';
@@ -62,7 +63,7 @@ const SAVE_DELAY_MS = 500;
 function editorCss(t: Theme): string {
   return `
   :root { --text: ${t.colors.text}; --muted: ${t.colors.textMuted}; --line: ${t.colors.border}; }
-  * { font-family: ${t.editorFont ?? '-apple-system, Roboto, sans-serif'}; box-sizing: border-box; }
+  * { font-family: -apple-system, Roboto, sans-serif; box-sizing: border-box; }
   html, body { background: transparent; margin: 0; padding: 0; overflow-x: hidden; }
   .tentap-root, #root > div:nth-of-type(1) { overflow-x: hidden; }
   body { color: var(--text); caret-color: ${t.colors.accent}; font-size: 16px; line-height: 1.5; }
@@ -75,6 +76,12 @@ function editorCss(t: Theme): string {
   mark { border-radius: 3px; padding: 0 2px; }
   ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-through; color: var(--muted); }
   input[type="checkbox"] { accent-color: ${t.colors.accent}; }
+  /* Case à cocher de taille fixe, suivie d'un écart de 10 px ; le texte d'aide d'une liste
+     vide (posé sur la liste, donc au niveau de la case) est décalé d'autant pour ne pas
+     passer dessous. */
+  .ProseMirror ul[data-type="taskList"] li > label { flex: 0 0 22px; width: 22px; height: 24px; margin-right: 10px; display: flex; align-items: center; justify-content: center; }
+  .ProseMirror ul[data-type="taskList"] li > label > input { width: 20px; height: 20px; margin: 0; padding: 0; }
+  .ProseMirror ul[data-type="taskList"].is-editor-empty::before { margin-left: 32px; }
   .ProseMirror img { display: block; max-width: 100%; height: auto; border-radius: ${t.radius.md}px; margin: 8px 0; }
   .ProseMirror img.ProseMirror-selectednode { outline: 3px solid ${t.colors.accent}; }
 `;
@@ -687,12 +694,10 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
           headerTintColor: ink,
           headerRight: () => (
             <View style={styles.headerButtons}>
-              <Pressable onPress={() => setBackgroundOpen(true)} hitSlop={10} accessibilityLabel="Fond de la note">
-                <MaterialIcons name="palette" size={24} color={ink} />
-              </Pressable>
-              <Pressable onPress={confirmDelete} hitSlop={10} accessibilityLabel="Mettre la note à la corbeille">
-                <ThemeIcon name="trash" size={24} color={ink} />
-              </Pressable>
+              <RoundIconButton icon="palette" onPress={() => setBackgroundOpen(true)} accessibilityLabel="Fond de la note" />
+              <RoundIconButton onPress={confirmDelete} accessibilityLabel="Mettre la note à la corbeille">
+                <ThemeIcon name="trash" size={22} color={t.colors.text} />
+              </RoundIconButton>
             </View>
           ),
         }}
@@ -873,7 +878,7 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
 const useStyles = createStyles((t) => ({
   screen: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.bg },
-  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   header: { paddingHorizontal: space.lg },
   title: { fontSize: 24, fontWeight: '700', color: t.colors.text, paddingVertical: space.sm },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },

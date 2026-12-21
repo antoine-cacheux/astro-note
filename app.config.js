@@ -17,10 +17,15 @@
  */
 module.exports = ({ config }) => {
   const allowNetwork = process.env.NOTES_ALLOW_NETWORK === '1';
+  // ASTRONOTE_VERIF=1 : APK de vérification, installé À CÔTÉ de la vraie app (autre
+  // identifiant, données séparées), pour tester l'import d'une sauvegarde sans risque.
+  const verif = process.env.ASTRONOTE_VERIF === '1';
   return {
     ...config,
+    ...(verif ? { name: 'Astro Note Vérif', scheme: 'astronoteverif' } : {}),
     android: {
       ...config.android,
+      ...(verif ? { package: 'com.astronote.app.verif' } : {}),
       allowBackup: false,
       blockedPermissions: [
         'android.permission.RECORD_AUDIO',

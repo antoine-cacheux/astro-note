@@ -1,8 +1,9 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RoundIconButton } from '../components/RoundIconButton';
 import { Chip } from '../components/Chip';
 import { Fab } from '../components/Fab';
 import { NoteList } from '../components/NoteList';
@@ -30,17 +31,16 @@ export default function VaultScreen() {
           title: 'Coffre',
           headerRight: open
             ? () => (
-                <View style={{ flexDirection: 'row', gap: space.lg }}>
-                  <Pressable
+                <View style={{ flexDirection: 'row', gap: space.sm }}>
+                  <RoundIconButton
                     onPress={() => router.push({ pathname: '/trash', params: { vault: '1' } })}
-                    hitSlop={10}
                     accessibilityLabel="Corbeille du Coffre"
                   >
-                    <ThemeIcon name="trash" size={24} color={t.colors.text} />
-                  </Pressable>
-                  <Pressable onPress={() => lockVault()} hitSlop={10} accessibilityLabel="Verrouiller le Coffre">
-                    <ThemeIcon name="lock" size={24} color={t.colors.text} />
-                  </Pressable>
+                    <ThemeIcon name="trash" size={22} color={t.colors.text} />
+                  </RoundIconButton>
+                  <RoundIconButton onPress={() => lockVault()} accessibilityLabel="Verrouiller le Coffre">
+                    <ThemeIcon name="lock" size={22} color={t.colors.text} />
+                  </RoundIconButton>
                 </View>
               )
             : undefined,
@@ -167,8 +167,8 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: space.md,
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
-    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
-    borderColor: t.colors.border,
+    borderWidth: t.outlineWidth,
+    borderColor: t.colors.outline,
   },
   searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: t.colors.text },
   chipsRow: { flexGrow: 0, marginTop: space.sm, marginHorizontal: -space.lg },

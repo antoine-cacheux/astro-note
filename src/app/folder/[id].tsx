@@ -1,9 +1,9 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fab } from '../../components/Fab';
+import { RoundIconButton } from '../../components/RoundIconButton';
 import { openFolderMenu } from '../../components/folderActions';
 import { NameDialog } from '../../components/NameDialog';
 import { NoteList } from '../../components/NoteList';
@@ -13,12 +13,11 @@ import { useRepos } from '../../data/RepoProvider';
 import { enqueueWrite, whenWritesIdle } from '../../data/writeQueue';
 import type { Folder, NoteSummary } from '../../domain/models';
 import { space } from '../../ui/theme';
-import { createStyles, useTheme } from '../../ui/ThemeProvider';
+import { createStyles } from '../../ui/ThemeProvider';
 import { refreshNoteWidgets } from '../../widget/refresh';
 
 /** Notes d'un dossier (id « none » = notes sans dossier). */
 export default function FolderScreen() {
-  const t = useTheme();
   const styles = useStyles();
   const repos = useRepos();
   const router = useRouter();
@@ -61,8 +60,8 @@ export default function FolderScreen() {
           title: unfiled ? 'Sans dossier' : (folder?.name ?? ''),
           headerRight: folder
             ? () => (
-                <Pressable
-                  hitSlop={10}
+                <RoundIconButton
+                  icon="more-vert"
                   accessibilityLabel="Options du dossier"
                   onPress={() =>
                     openFolderMenu(folder, {
@@ -73,9 +72,7 @@ export default function FolderScreen() {
                       },
                     })
                   }
-                >
-                  <MaterialIcons name="more-vert" size={24} color={t.colors.text} />
-                </Pressable>
+                />
               )
             : undefined,
         }}

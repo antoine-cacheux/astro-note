@@ -7,7 +7,6 @@ import { ValidationError } from '../domain/models';
 import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import { space } from '../ui/theme';
 import { createStyles, useTheme } from '../ui/ThemeProvider';
-import { ThemeIcon } from './ThemeIcon';
 import {
   biometricAvailable,
   biometricEnabled,
@@ -169,11 +168,7 @@ export function VaultAccess({ onOpened, compact = false }: { onOpened?: () => vo
   return (
     <View style={[styles.box, compact && { paddingTop: 0 }]}>
       <View style={styles.iconCircle}>
-        {t.iconSet === 'material' ? (
-          <MaterialIcons name={setup ? 'enhanced-encryption' : 'lock'} size={36} color={t.colors.accent} />
-        ) : (
-          <ThemeIcon name="lock" size={40} color={t.colors.accent} />
-        )}
+        <MaterialIcons name={setup ? 'enhanced-encryption' : 'lock'} size={36} color={t.colors.accent} />
       </View>
       <Text style={styles.title}>{setup ? 'Créer le Coffre' : 'Coffre verrouillé'}</Text>
       {setup ? (
@@ -279,8 +274,8 @@ const useStyles = createStyles((t) => ({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: t.colors.border,
+    borderWidth: t.outlineWidth,
+    borderColor: t.colors.outline,
     borderRadius: t.radius.sm,
     paddingRight: space.md,
     backgroundColor: t.colors.surface,

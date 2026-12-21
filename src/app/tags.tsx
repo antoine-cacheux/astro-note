@@ -124,8 +124,8 @@ const useStyles = createStyles((t) => ({
   card: {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.md,
-    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
-    borderColor: t.colors.border,
+    borderWidth: t.outlineWidth,
+    borderColor: t.colors.outline,
     overflow: 'hidden',
   },
   empty: { padding: space.lg, color: t.colors.textMuted, lineHeight: 20 },

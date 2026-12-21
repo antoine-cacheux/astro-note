@@ -10,8 +10,8 @@ Astro Note est une application Android de prise de notes **100 % locale et priv�
 (Expo SDK 58, React Native, TypeScript, SQLite). Aucune donnée ne quitte le téléphone :
 pas de compte, pas de serveur, pas de permission Internet dans l'APK.
 
-État au 9 décembre 2026 : **V1.8** (Coffre chiffré, corbeille, thèmes Côté obscur et Pixel) sur `master`, installée en APK
-signé sur le téléphone de l'utilisateur.
+État au 20 décembre 2026 : **V1.9** en cours (branche `v1.9`) : nouveau style vert Android, menu en îlot.
+`master` = V1.8. Nouvelle clé de signature depuis décembre 2026 (voir « Clé de signature »).
 
 | Version | Contenu |
 |---|---|
@@ -24,6 +24,7 @@ signé sur le téléphone de l'utilisateur.
 | V1.6 | Photos réduites à 2048 px à l'import, aperçu immédiat du texte à l'ouverture d'une note, bandeau « Annuler » après suppression, clavier qui ne cache plus le bouton du Coffre |
 | V1.7 | Thèmes *Pixel* (LCD vert 4 tons) et *Zone* (soviétique rouillé) : icônes dessinées en SVG (`src/ui/iconArt.ts`, `ThemeIcon`), décors SVG, 4 polices OFL ; ajout de `react-native-svg` |
 | V1.8 | *Galaxie* devient *Côté obscur* (id `galaxy` conservé) : noir et rouge, effets de sabre (`theme.saber`), icônes lumineuses, police Oxanium. *Zone* retiré (`resolveThemeId` : `zone` → `galaxy`). Titres d'en-tête via `ScreenTitle` (plus de « Réglag… ») |
+| V1.9 | Style vert Android 17 (tokens `outline`, `outlineWidth`, rayons 12/20/28, `floatShadow`) clair/sombre selon le système (`classicDark`, choisi à l'affichage : `themeFor`). Thèmes Côté obscur et Pixel retirés (`resolveThemeChoice` : anciens thèmes → *Vert*, réenregistré au démarrage) avec leurs polices, icônes et décors. Menu en îlot (`IslandTabBar`, `useIslandInset`), boutons d'en-tête ronds (`RoundIconButton`), placeholder des listes de cases corrigé, nouvelle icône (note + anneau, vert forêt / sauge). |
 
 ## Choix faits avec l'utilisateur (ne pas les remettre en cause sans lui demander)
 
@@ -40,7 +41,6 @@ signé sur le téléphone de l'utilisateur.
   téléphone : le Keystore ne l'accepte pas pour une clé liée à l'empreinte). Code oublié sans
   sauvegarde = notes perdues : c'est voulu et dit à l'utilisateur. Le Coffre reste chiffré
   dans les sauvegardes `.mesnotes` (il faut le mot de passe de la sauvegarde PUIS le code).
-- **Thème « Galaxie »** inspiré du space opera, sans nom, logo ni police d'une œuvre existante.
 - **Compilation locale** de l'APK (pas EAS) pour que le code et la clé restent sur le PC.
 - **Identifiant Android** : `com.astronote.app` (ne plus le changer : ce serait une autre app).
 - Le format de sauvegarde garde l'extension `.mesnotes` et le format `mesnotes-backup`
@@ -69,8 +69,10 @@ signé sur le téléphone de l'utilisateur.
 2. Outils de compilation Android : JDK 17, SDK Android avec `platforms/android-37.0`,
    build-tools 37.0.0, NDK 27.1.12297006, CMake 3.22.1 ; définir `JAVA_HOME` et
    `ANDROID_HOME`. `adb` est dans `platform-tools` du SDK.
-3. **Clé de signature** : la recopier depuis l'ancien PC (dossier `.astronote` du profil
-   utilisateur) et ajouter ses quatre propriétés `ASTRONOTE_*` dans
+3. **Clé de signature** : depuis décembre 2026, l'app est signée avec une **nouvelle clé**
+   (l'ancienne, restée sur l'ancien PC, ne sert plus). L'utilisateur la garde, encodée en
+   texte avec ses mots de passe, dans une note de son **Coffre** (et une copie à part).
+   La reconstituer en fichier `.jks` puis ajouter ses quatre propriétés `ASTRONOTE_*` dans
    `~/.gradle/gradle.properties` (voir README, section « Générer l'APK »).
    Sans la même clé, l'APK ne peut pas mettre à jour celui du téléphone.
    La clé et son mot de passe ne doivent **jamais** être commités.

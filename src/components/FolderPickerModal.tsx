@@ -76,6 +76,9 @@ const useStyles = createStyles((t) => ({
   sheet: {
     backgroundColor: t.colors.surface,
     borderTopLeftRadius: t.radius.lg,
+    borderWidth: t.outlineWidth,
+    borderBottomWidth: 0,
+    borderColor: t.colors.outline,
     borderTopRightRadius: t.radius.lg,
     paddingTop: space.lg,
   },

@@ -3,7 +3,7 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.8)
+## Fonctionnalités (V1.9)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
@@ -28,14 +28,12 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   curseur (recadrage proposé à l'ajout). Toucher une image ouvre un menu : taille (petite,
   moyenne, grande, pleine largeur), agrandir en plein écran, **recadrer**, monter, descendre,
   supprimer.
-- **Thèmes** (Réglages → Apparence) : *Classique*, *Kawaii* (pastels, formes rondes, petits
-  cœurs, police Fredoka), *Côté obscur* (noir et rouge, étoiles, nébuleuse et sabres laser :
-  lame sous l'onglet actif, sur le bord des cartes, derrière une carte qu'on glisse, au-dessus
-  du bouton + ; icônes poignée de sabre, cube de données, réacteur, incinérateur, porte
-  blindée ; polices Oxanium et Exo 2) et *Pixel* (écran LCD vert de console portable en
-  4 tons, tramage, polices Press Start 2P et VT323, icônes dessinées en pixels). Le thème
-  change les couleurs, les polices, les icônes et le décor ; il est mémorisé sur le téléphone.
-  Les polices sont embarquées dans l'app (licence SIL OFL) : rien n'est téléchargé.
+- **Style** inspiré d'Android sur Pixel (Material You) : coins très arrondis, contours fins,
+  boutons ronds, menu principal en **îlot flottant** en bas de l'écran.
+- **Thèmes** (Réglages → Apparence) : *Vert* (par défaut ; tons sauge et vert forêt, **clair
+  ou sombre selon le réglage du téléphone**) et *Kawaii* (pastels, formes rondes, petits
+  cœurs, police Fredoka, embarquée dans l'app sous licence SIL OFL). Couleurs, rayons et
+  contours sont des tokens de thème (`src/ui/theme.ts`).
 - **Fond de note** (icône palette) : une couleur parmi 10 teintes douces et/ou une photo
   personnelle, atténuée pour garder le texte lisible. Le fond apparaît aussi sur la carte
   de la note dans les listes.
@@ -239,8 +237,7 @@ Version du schéma dans `PRAGMA user_version` ; nouvelles migrations à ajouter 
 
 ## Limites connues
 
-- Le texte des notes (éditeur) garde la police du système, sauf avec Pixel (police à chasse
-  fixe du système).
+- Le texte des notes (éditeur) garde la police du système.
 - Les images se déplacent avec « Monter » / « Descendre » (d'un paragraphe à la fois),
   pas par glisser-déposer.
 - Un fichier d'image retiré d'une note reste sur le téléphone jusqu'au prochain démarrage

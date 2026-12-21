@@ -1,9 +1,10 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Chip } from '../../components/Chip';
 import { Fab } from '../../components/Fab';
+import { useIslandInset } from '../../components/IslandTabBar';
 import { NoteList } from '../../components/NoteList';
 import { showUndo } from '../../components/UndoBar';
 import { onNotesChanged } from '../../data/changes';
@@ -21,6 +22,7 @@ export default function HomeScreen() {
   const styles = useStyles();
   const repos = useRepos();
   const router = useRouter();
+  const islandInset = useIslandInset();
 
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounced(search, 250);
@@ -113,6 +115,7 @@ export default function HomeScreen() {
         loaded={loaded}
         header={header}
         folderNameOf={(id) => folderNames.get(id)}
+        bottomInset={islandInset}
         onTrash={async (n) => {
           await enqueueWrite(() => repos.notes.trash(n.id));
           refreshNoteWidgets();
@@ -130,7 +133,10 @@ export default function HomeScreen() {
               : 'Aucune note pour l’instant.\nAppuyez sur + pour en créer une.'
         }
       />
-      <Fab onPress={() => router.push({ pathname: '/note/[id]', params: { id: 'new' } })} />
+      <Fab
+        bottom={islandInset + space.md}
+        onPress={() => router.push({ pathname: '/note/[id]', params: { id: 'new' } })}
+      />
     </View>
   );
 }
@@ -142,11 +148,12 @@ const useStyles = createStyles((t) => ({
     alignItems: 'center',
     gap: space.sm,
     marginTop: space.xs,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
+    minHeight: 52,
     backgroundColor: t.colors.surface,
-    borderRadius: t.radius.md,
-    borderWidth: t.borderWidth ?? StyleSheet.hairlineWidth,
-    borderColor: t.colors.border,
+    borderRadius: t.radius.pill,
+    borderWidth: t.outlineWidth,
+    borderColor: t.colors.outline,
   },
   searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: t.colors.text },
   chipsRow: { flexGrow: 0, marginTop: space.sm, marginHorizontal: -space.lg },

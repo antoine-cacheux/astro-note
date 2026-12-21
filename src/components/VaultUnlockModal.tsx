@@ -35,6 +35,6 @@ export function VaultUnlockModal({
 
 const useStyles = createStyles((t) => ({
   backdrop: { flex: 1, backgroundColor: t.colors.overlay, justifyContent: 'center', padding: space.lg },
-  card: { backgroundColor: t.colors.surface, borderRadius: t.radius.lg, paddingTop: space.xl, maxHeight: '90%' },
+  card: { backgroundColor: t.colors.surface, borderRadius: t.radius.lg, borderWidth: t.outlineWidth, borderColor: t.colors.outline, paddingTop: space.xl, maxHeight: '90%' },
   close: { position: 'absolute', top: space.md, right: space.md, zIndex: 1 },
 }));
