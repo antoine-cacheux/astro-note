@@ -3,7 +3,7 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.12)
+## Fonctionnalités (V1.13)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
@@ -14,8 +14,14 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   les ajoute (ou les retire) ; l'îlot en bas permet de les **déplacer** dans un dossier
   (ou un nouveau dossier) ou de les mettre à la **corbeille**, avec « Annuler ». Même
   principe dans l'onglet Dossiers pour **renommer** ou **supprimer** des dossiers.
-- **Glisser pour supprimer** : dans les listes, faire glisser une carte vers la gauche ou la
-  droite fait apparaître une poubelle ; il faut aller jusqu'au bout, puis confirmer.
+- **Glisser une carte** dans les listes :
+  - vers la **droite** : **épingle** la note (ou la désépingle), sans confirmation. Les
+    notes épinglées restent en tête de liste, avec une punaise ;
+  - vers la **gauche** : poubelle ; il faut aller jusqu'au bout, puis confirmer.
+- **Animations** : diffusion depuis le point touché sur les cartes et les dossiers, sélection
+  en fondu (fond vert tendre, case qui « saute ») ; dans le menu principal, la bulle de
+  l'onglet actif s'étire vers le nouvel onglet comme un liquide aspiré ; en haut des écrans,
+  le contenu qui défile disparaît dans un fondu opaque.
 - **Corbeille** (Dossiers → Corbeille ; Coffre → icône poubelle pour la corbeille du Coffre) :
   les notes supprimées y restent 30 jours (restaurer, supprimer définitivement, vider), puis
   sont effacées au démarrage suivant. Elles sont incluses dans les sauvegardes. Après une
@@ -260,7 +266,7 @@ La logique métier ne dépend que d'une petite interface `Db` : le même code to
 | Table         | Colonnes principales |
 |---------------|----------------------|
 | `folders`     | `id`, `name` (unique, sans casse), `created_at` |
-| `notes`       | `id`, `title`, `body` (HTML, images incluses par chemin relatif `images/…`), `body_text` (texte brut), `search_text` (titre + texte normalisés), `folder_id` → folders (SET NULL), `bg_color`, `bg_image`, `created_at`, `updated_at` |
+| `notes`       | `id`, `title`, `body` (HTML, images incluses par chemin relatif `images/…`), `body_text` (texte brut), `search_text` (titre + texte normalisés), `folder_id` → folders (SET NULL), `bg_color`, `bg_image`, `deleted_at` (corbeille), `pinned` (0/1, V1.13), `created_at`, `updated_at` |
 | `tags`        | `id`, `name` (unique, sans casse) |
 | `note_tags`   | `note_id` → notes (CASCADE), `tag_id` → tags (CASCADE) |
 | `note_images` | `id`, `note_id` → notes (CASCADE), `file_path` (relatif), `width`, `height`, `position` — index des images du texte, recalculé à chaque enregistrement (vignette, nettoyage des fichiers) |

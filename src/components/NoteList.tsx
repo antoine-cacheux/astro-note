@@ -8,7 +8,7 @@ import { FolderPickerModal } from './FolderPickerModal';
 import { NameDialog } from './NameDialog';
 import { NoteCard } from './NoteCard';
 import { SelectionBar, type SelectionAction } from './SelectionBar';
-import { SwipeToDelete } from './SwipeToDelete';
+import { SwipeActions } from './SwipeActions';
 
 /** Actions sur plusieurs notes, sélectionnées par appui long. */
 export interface NoteSelectionActions {
@@ -32,6 +32,8 @@ interface Props {
   vault?: boolean;
   /** Glisser une carte jusqu'au bout la met à la corbeille (après confirmation). */
   onTrash?: (note: NoteSummary) => Promise<unknown>;
+  /** Glisser une carte vers la droite l'épingle (ou la désépingle). */
+  onTogglePin?: (note: NoteSummary) => Promise<unknown>;
   /** Place réservée en bas (îlot de navigation, bouton +). */
   bottomInset?: number;
   /** Sélection par appui long (absent : pas de sélection). */
@@ -49,6 +51,7 @@ export function NoteList({
   header,
   vault,
   onTrash,
+  onTogglePin,
   bottomInset = 0,
   selection,
   onSelectionModeChange,
@@ -198,14 +201,18 @@ export function NoteList({
           );
           if (!onTrash || selecting) return card;
           return (
-            <SwipeToDelete
+            <SwipeActions
+              pinned={item.pinned}
+              onTogglePin={
+                onTogglePin ? () => onTogglePin(item).catch((e) => console.error('Épinglage', e)) : undefined
+              }
               confirmTitle="Mettre à la corbeille ?"
               confirmMessage={`« ${item.title || 'Sans titre'} » sera ${vault ? 'dans la corbeille du Coffre' : 'dans la corbeille'} pendant 30 jours, puis effacée.`}
               confirmLabel="Corbeille"
               onConfirm={() => trash(item)}
             >
               {card}
-            </SwipeToDelete>
+            </SwipeActions>
           );
         }}
         ListEmptyComponent={loaded ? <EmptyText text={emptyText} /> : undefined}

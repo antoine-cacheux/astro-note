@@ -108,6 +108,11 @@ export const MIGRATIONS: Migration[] = [
   CREATE INDEX idx_notes_deleted ON notes(deleted_at);
   ALTER TABLE vault_notes ADD COLUMN deleted_at INTEGER;
   `,
+
+  // v6 : notes épinglées (affichées en tête de liste). Simple ajout de colonne.
+  `
+  ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

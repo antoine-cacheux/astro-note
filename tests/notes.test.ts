@@ -98,6 +98,25 @@ describe('notes : création, lecture, modification, suppression', () => {
     expect((await repos.notes.list()).map((n) => n.id)).toEqual([a.id, b.id]);
   });
 
+  it('met les notes épinglées en tête, sans changer leur date de modification', async () => {
+    const { repos, deps } = await setup();
+    const a = await repos.notes.create({ title: 'A' });
+    deps.advance();
+    const b = await repos.notes.create({ title: 'B' });
+    deps.advance();
+    const c = await repos.notes.create({ title: 'C' });
+
+    await repos.notes.setPinned(a.id, true);
+    const list = await repos.notes.list();
+    expect(list.map((n) => n.id)).toEqual([a.id, c.id, b.id]);
+    expect(list[0].pinned).toBe(true);
+    expect(list[0].updatedAt).toBe(a.updatedAt);
+    expect((await repos.notes.getById(a.id))?.pinned).toBe(true);
+
+    await repos.notes.setPinned(a.id, false);
+    expect((await repos.notes.list()).map((n) => n.id)).toEqual([c.id, b.id, a.id]);
+  });
+
   it("fournit un extrait, le nombre d'images et la vignette", async () => {
     const { repos } = await setup();
     const note = await repos.notes.create({ title: 'T', body: 'ligne 1\n\nligne   2' + 'x'.repeat(300) });

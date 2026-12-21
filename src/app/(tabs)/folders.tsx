@@ -3,7 +3,8 @@ import { ThemeIcon } from '../../components/ThemeIcon';
 import type { ThemeIconName } from '../../components/ThemeIcon';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSelectAnimation } from '../../components/NoteCard';
 import { useIslandInset } from '../../components/IslandTabBar';
 import { NameDialog } from '../../components/NameDialog';
 import { PageHeader } from '../../components/PageHeader';
@@ -117,7 +118,10 @@ export default function FoldersScreen() {
 
   return (
     <>
-      <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: islandInset + space.xl }]}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[styles.content, { paddingBottom: islandInset + space.xl }]}
+      >
         <PageHeader title="Dossiers" />
         <View style={[styles.card, styles.vaultCard]}>
           <Row
@@ -147,9 +151,7 @@ export default function FoldersScreen() {
         </View>
 
         {loaded && folders.length === 0 && (
-          <Text style={styles.hint}>
-            Créez des dossiers pour classer vos notes (Maison, Travail…).
-          </Text>
+          <Text style={styles.hint}>Créez des dossiers pour classer vos notes (Maison, Travail…).</Text>
         )}
 
         {folders.length > 0 && !selecting && (
@@ -230,19 +232,23 @@ function Row(props: {
 }) {
   const t = useTheme();
   const styles = useStyles();
+  const pick = useSelectAnimation(!!props.selected);
+  const checkable = props.selectionMode && props.onLongPress;
   return (
     <Pressable
       onPress={props.onPress}
       onLongPress={props.onLongPress}
       delayLongPress={350}
-      style={({ pressed }) => [
-        styles.row,
-        props.selected && { backgroundColor: t.colors.accentSoft },
-        pressed && { backgroundColor: t.colors.chipBg },
-      ]}
-      accessibilityRole={props.selectionMode && props.onLongPress ? 'checkbox' : 'button'}
-      accessibilityState={props.selectionMode && props.onLongPress ? { checked: !!props.selected } : undefined}
+      // Diffusion depuis le point touché, comme sur les cartes de notes.
+      android_ripple={{ color: t.colors.accent + '33', foreground: true }}
+      style={styles.row}
+      accessibilityRole={checkable ? 'checkbox' : 'button'}
+      accessibilityState={checkable ? { checked: !!props.selected } : undefined}
     >
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.accentSoft, opacity: pick }]}
+      />
       <ThemeIcon name={props.icon} size={22} color={props.accent ? t.colors.accent : t.colors.textMuted} />
       <View style={styles.rowText}>
         <Text style={[styles.rowLabel, props.accent && styles.accentLabel]} numberOfLines={1}>
@@ -251,16 +257,20 @@ function Row(props: {
         {props.detail && <Text style={styles.detail}>{props.detail}</Text>}
       </View>
       {props.count !== undefined && <Text style={styles.count}>{props.count}</Text>}
-      <View style={styles.menu}>
-        {props.selectionMode && props.onLongPress && (
+      {checkable && (
+        <Animated.View
+          style={{
+            transform: [{ scale: pick.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1.25, 1] }) }],
+          }}
+        >
           <Icon
             name={props.selected ? 'check-box' : 'check-box-outline-blank'}
             filled={props.selected}
             size={24}
             color={props.selected ? t.colors.accent : t.colors.textMuted}
           />
-        )}
-      </View>
+        </Animated.View>
+      )}
     </Pressable>
   );
 }
@@ -279,8 +289,7 @@ const useStyles = createStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    paddingLeft: space.lg,
-    paddingRight: space.xs,
+    paddingHorizontal: space.lg,
     paddingVertical: space.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: t.colors.border,
@@ -292,7 +301,6 @@ const useStyles = createStyles((t) => ({
   vaultCard: { marginBottom: space.lg },
   trashCard: { marginTop: space.xl },
   count: { color: t.colors.textMuted, minWidth: 20, textAlign: 'right' },
-  menu: { width: 40, alignItems: 'center' },
   tip: { color: t.colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: space.md },
   hint: { color: t.colors.textMuted, marginTop: space.lg, textAlign: 'center', lineHeight: 20 },
   newButton: {

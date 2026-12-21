@@ -125,6 +125,10 @@ export default function HomeScreen() {
         bottomInset={islandInset}
         selection={selection}
         onSelectionModeChange={setSelecting}
+        onTogglePin={async (n) => {
+          await enqueueWrite(() => repos.notes.setPinned(n.id, !n.pinned));
+          await load();
+        }}
         onTrash={async (n) => {
           await enqueueWrite(() => repos.notes.trash(n.id));
           refreshNoteWidgets();

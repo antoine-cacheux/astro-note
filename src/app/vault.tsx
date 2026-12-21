@@ -137,6 +137,10 @@ function VaultNotes() {
       <NoteList
         vault
         notes={notes}
+        onTogglePin={async (n) => {
+          await enqueueWrite(() => vault.setPinned(n.id, !n.pinned));
+          await load();
+        }}
         onTrash={async (n) => {
           await enqueueWrite(() => vault.trash(n.id));
           showUndo('Note mise à la corbeille', () => enqueueWrite(() => vault.restore(n.id)));

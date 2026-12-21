@@ -31,6 +31,7 @@ import { ImageActionsSheet, type ImageAction } from '../../components/ImageActio
 import { ImageCropper } from '../../components/ImageCropper';
 import { ImageViewer } from '../../components/ImageViewer';
 import { NameDialog } from '../../components/NameDialog';
+import { TopFade } from '../../components/TopFade';
 import { NoteSearchBar } from '../../components/NoteSearchBar';
 import { PageHeader } from '../../components/PageHeader';
 import { RoundIconButton } from '../../components/RoundIconButton';
@@ -896,6 +897,8 @@ function NoteEditor({ initial, source }: { initial: Initial; source: NoteSource 
             <Text style={[styles.previewText, { color: ink }]}>{previewText}</Text>
           </Animated.View>
         )}
+        {/* En lecture (en-tête replié), le texte disparaît en fondu sous le haut de l'écran. */}
+        {collapsed && !meta.bgImage && <TopFade top={0} color={background} />}
       </View>
 
       {/* Pendant la lecture (texte défilé, sans saisie), la barre d'outils s'efface aussi. */}

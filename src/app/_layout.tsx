@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TopFade } from '../components/TopFade';
 import { ThemeBackdrop } from '../components/ThemeBackdrop';
 import { UndoBar } from '../components/UndoBar';
 import { RepoProvider } from '../data/RepoProvider';
@@ -55,6 +56,7 @@ function ThemedStack() {
           >
             <ThemeBackdrop />
             {children}
+            {route.name !== 'note/[id]' && <TopFade top={insets.top} />}
           </View>
         )}
         screenOptions={{
