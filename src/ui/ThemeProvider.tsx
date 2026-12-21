@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { AppState, StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 import { useRepos } from '../data/RepoProvider';
 import { enqueueWrite } from '../data/writeQueue';
+import { refreshNoteWidgets } from '../widget/refresh';
 import { getSystemPalette, type SystemPalette } from './systemColors';
 import { applyThemeFonts, DEFAULT_THEME, resolveThemeChoice, themeFor, type Theme, type ThemeChoice } from './theme';
 
@@ -29,7 +30,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       const next = getSystemPalette();
-      setPalette((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      setPalette((prev) => {
+        if (JSON.stringify(prev) === JSON.stringify(next)) return prev;
+        // Couleurs du téléphone changées : le widget est redessiné avec les nouvelles.
+        refreshNoteWidgets();
+        return next;
+      });
     });
     return () => sub.remove();
   }, []);

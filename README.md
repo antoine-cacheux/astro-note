@@ -3,7 +3,7 @@
 Application mobile de prise de notes **100 % locale** : aucune donnée ne quitte le téléphone.
 React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code compatible iOS.
 
-## Fonctionnalités (V1.14)
+## Fonctionnalités (V1.15)
 
 - **Menu en bas de l'écran** : Accueil · Dossiers · Réglages.
 - **Accueil** : notes récentes en premier, recherche, filtres par étiquette.
@@ -66,9 +66,11 @@ React Native + Expo (TypeScript), stockage SQLite. Android en priorité, code co
   de la note dans les listes.
 - **Widget Android** « Note » (écran d'accueil) : affiche une note choisie, défile à
   l'intérieur, et **coche / décoche les cases** sans ouvrir l'app. Toucher le titre ou un
-  texte ouvre la note. Pour changer de note : appui long sur le widget → « Reconfigurer ».
-  Plusieurs widgets peuvent afficher des notes différentes. Le widget suit le thème de
-  l'app et la couleur de fond de la note.
+  texte ouvre la note (ou le bouton rond avec la flèche). Pour changer de note : appui long
+  sur le widget → « Reconfigurer ». Plusieurs widgets peuvent afficher des notes
+  différentes. Sur Android 12 et plus, le widget prend les **couleurs du système**
+  (Material You, clair ou sombre), comme les widgets Google voisins ; sinon il suit le
+  thème de l'app et la couleur de fond de la note.
 - **Coffre** (onglet Dossiers, en tête) : notes **chiffrées** sur le téléphone, protégées par un
   code propre au Coffre (6 caractères minimum), ou par l'**empreinte** une fois activée.
   On y range une note (ou on l'en sort) depuis le choix du dossier de la note. Le Coffre se
